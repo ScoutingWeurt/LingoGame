@@ -1,11 +1,9 @@
 # Functionele requirements
 
 ## Spel
-- Drie teams (Rood, Groen, Goud), drie rondes met elk drie normale woorden; elk team eenmaal per ronde. Volgorde rouleert.
-- Normale woorden: 4, 5, 6 letters per ronde; eerste letter gegeven, maximaal vijf pogingen en standaard 180 seconden (voorlopige defaults uit HTML). Exacte matches eerst, daarna aanwezige letters met correcte multipliciteit. Ongeldige invoer kost geen poging.
-- Na correct normaal woord maximaal twee fysieke grabbelballen registreren (groen, rood, geel); niet terugleggen. Geen digitale trekking.
-- Groot woord: één anagram per ronde, 12–20 letters, alle letters zichtbaar in een vaste gehusselde volgorde; rood = juiste positie, geel = verkeerde positie. Geen extra letters. Voorkom identieke shuffle. Alleen tussen normale woorden zichtbaar, 30 of 60 seconden per vertoning, handmatig gestart. Leiding registreert winnend team; eenmaal belonen per woord (voorstel).
-- Exacte punten, grabbelvoorraad en effecten moeten vóór definitieve implementatie worden gecontroleerd met draaiboek; voorlopige normale score 5/4/3/2/1/0. Maak regels configureerbaar, verzin geen definitieve waarden.
+- Zie [game-rules.md](game-rules.md) voor de leidende spelregels, inclusief overname, grabbelballen, rood/gele feedback, uitsluiting bij fout groot woord en beslissingsronde.
+- Drie teams, drie rondes, negen normale woorden; groot woord uitsluitend tussen normale woorden, standaard 30 seconden (60 optioneel).
+- Open beslissingen in game-rules.md niet invullen als definitieve regels.
 
 ## Schermen
 - /: schermkeuze; /beamer: read-only; /presentatie: PIN-beveiligde bediening.
