@@ -3,7 +3,7 @@
 ## Spel
 - Zie [game-rules.md](game-rules.md) voor de leidende spelregels, inclusief overname, grabbelballen, rood/gele feedback, uitsluiting bij fout groot woord en beslissingsronde.
 - Drie teams, drie rondes, negen normale woorden; groot woord uitsluitend tussen normale woorden, standaard 30 seconden (60 optioneel).
-- Open beslissingen in game-rules.md niet invullen als definitieve regels.
+- Volg de bevestigde regels in game-rules.md; technische defaults zijn voorstellen en moeten expliciet gedocumenteerd worden.
 
 ## Schermen
 - /: schermkeuze; /beamer: read-only; /presentatie: PIN-beveiligde bediening.
