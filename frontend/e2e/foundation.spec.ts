@@ -1,0 +1,35 @@
+import { expect, test } from "@playwright/test";
+import { io } from "socket.io-client";
+const origin = process.env["BASE_URL"] ?? "http://localhost:8080";
+for (const [path, heading] of [
+	["/", "Scherm kiezen"],
+	["/beamer", "Beamerscherm"],
+	["/presentatie", "Spelbediening"],
+]) {
+	test(path, async ({ page }) => {
+		await page.goto(origin + path);
+		await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+	});
+}
+test("proxied health and websocket", async ({ request }) => {
+	for (const [path, status] of [
+		["live", "ok"],
+		["ready", "ready"],
+	]) {
+		expect(
+			await (await request.get(origin + "/api/health/" + path)).json(),
+		).toEqual({ status });
+	}
+	const socket = io(origin, {
+		autoConnect: false,
+		transports: ["websocket"],
+		reconnection: false,
+	});
+	try {
+		await new Promise<void>((resolve, reject) => {
+			socket.once("connect", resolve).once("connect_error", reject).connect();
+		});
+	} finally {
+		socket.close();
+	}
+});

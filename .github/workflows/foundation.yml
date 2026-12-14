@@ -1,0 +1,25 @@
+name: Foundation
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          for app in frontend backend; do
+            (cd "$app" && npm ci && npm run lint && npm run typecheck && npm test && npm run build) || exit 1
+          done
+      - run: |
+          cp config/game.example.json config/game.json
+          docker compose config -q
+          docker compose -f compose.yaml -f compose.dev.yaml config -q
+          docker compose up -d --build --wait
+          for app in frontend backend; do test "$(docker compose exec -T "$app" id -u)" != 0; done
+          docker compose exec -T backend sh -c 'touch /data/.probe && rm /data/.probe'
+      - working-directory: frontend
+        run: npx playwright install --with-deps chromium && npm run e2e
+      - if: always()
+        run: docker compose logs && docker compose down

@@ -24,3 +24,10 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+node_modules/
+dist/
+.env*
+!.env.example
+config/game.json
+test-results/

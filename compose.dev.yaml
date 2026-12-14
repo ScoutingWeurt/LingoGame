@@ -1,0 +1,9 @@
+services:
+  backend:
+    build: {target: development}
+    command: npm run dev
+    volumes: ["./backend/src:/app/src:ro"]
+  frontend:
+    build: {target: development}
+    command: npm start
+    volumes: ["./frontend/src:/app/src:ro"]
