@@ -5,7 +5,7 @@ Local Docker Desktop 4.100.1, Engine 29.9.3, Compose 5.7.1. Initialized the priv
 | Check | Observed result |
 |---|---|
 | docker compose config -q | Passed |
-| docker compose -f compose.yaml -f compose.dev.yaml config -q | Passed (configuration only; interactive hot reload not exercised) |
+| docker compose -f compose.yaml -f compose.dev.yaml config -q | Passed; dev stack also started healthy on port 18089, and curl through Angular returned {"status":"ready"}. Live source edits not exercised. |
 | docker compose up -d --build --wait | Production builds completed; both services healthy |
 | npm ci in each Docker build | Passed |
 | npm run lint and npm run typecheck in development stages | Passed for both apps after correcting Nest ESM/Node typings |
