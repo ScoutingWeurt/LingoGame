@@ -14,3 +14,5 @@ Vitest voor letterfeedback (dubbele letters), shuffle, scoring, state machine, t
 
 ## Aanvullende spelstatus
 Ondersteun overnamefase vóór antwoordonthulling, beslissingsronde, uitsluiting per team per ronde voor groot Lingo, persistent anagram inclusief groene-balmutaties en configureerbare voorraad. Rode/gouden ballen terugleggen, groene niet. Volg game-rules.md; open regels niet hardcoderen.
+
+M02 implementation: [game engine](game-engine.md), [state transitions](game-state-machine.md), [HTTP and Socket.IO contracts](api.md).

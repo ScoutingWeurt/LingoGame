@@ -1,0 +1,31 @@
+# Game phases
+Advancement and starts are separate controller commands. No timer starts a new word.
+```mermaid
+stateDiagram-v2
+ LOBBY --> WORD_READY
+ WORD_READY --> WORD_PLAYING
+ WORD_PLAYING --> WORD_RESULT: correct
+ WORD_PLAYING --> WORD_STEAL: failed / stop / expiry
+ WORD_STEAL --> WORD_RESULT: success / exhausted / advance
+ WORD_RESULT --> BALL_DRAW: eligible winner
+ WORD_RESULT --> BIG_WORD_READY: no draw
+ BALL_DRAW --> BIG_WORD_READY: end draws
+ BIG_WORD_READY --> BIG_WORD_PLAYING
+ BIG_WORD_PLAYING --> BIG_WORD_ANSWERING: eligible buzz
+ BIG_WORD_ANSWERING --> BIG_WORD_PLAYING: wrong
+ BIG_WORD_ANSWERING --> BIG_WORD_RESULT: correct
+ BIG_WORD_PLAYING --> BIG_WORD_RESULT: stop / expiry
+ BIG_WORD_RESULT --> WORD_READY
+ WORD_RESULT --> WORD_READY: big word solved
+ WORD_RESULT --> ROUND_RESULT: third word
+ BALL_DRAW --> ROUND_RESULT: third word
+ ROUND_RESULT --> WORD_READY: next round
+ ROUND_RESULT --> GAME_FINISHED: sole leader
+ ROUND_RESULT --> TIEBREAK_READY: tied leaders
+ TIEBREAK_READY --> TIEBREAK_PLAYING
+ TIEBREAK_PLAYING --> TIEBREAK_RESULT: correct / failed / expiry / stop
+ TIEBREAK_RESULT --> TIEBREAK_READY: next participant or repeat
+ TIEBREAK_RESULT --> GAME_FINISHED: sole tiebreak leader
+ TIEBREAK_READY --> GAME_FINISHED: controller resolves reserve shortage
+```
+Pause/resume change the timer, not the phase. Steal buzz selection stays in WORD_STEAL until a correct guess, exhaustion or explicit completion. A big-word buzz suspends its timer until assessment. A wrong answer excludes only that team from big Lingo until next round. No separate answer timer. Draws end on red, the second ball or advance. The big word is skipped after solution and after the third scheduled word.
