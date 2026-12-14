@@ -11,3 +11,6 @@ Frontend multi-stage build met Nginx op 8080, proxy /api en /socket.io naar inte
 
 ## Tests
 Vitest voor letterfeedback (dubbele letters), shuffle, scoring, state machine, timer, bag en undo. Playwright voor beamer/bediening, autorisatie, reconnect en volledig spel. Test herstart met volume en actieve/gepauzeerde timer. Geen definitieve deployment zonder proefspel.
+
+## Aanvullende spelstatus
+Ondersteun overnamefase vóór antwoordonthulling, beslissingsronde, uitsluiting per team per ronde voor groot Lingo, persistent anagram inclusief groene-balmutaties en configureerbare voorraad. Rode/gouden ballen terugleggen, groene niet. Volg game-rules.md; open regels niet hardcoderen.
