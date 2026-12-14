@@ -1,0 +1,32 @@
+{
+	"projects": {
+		"lingo": {
+			"root": "",
+			"sourceRoot": "src",
+			"projectType": "application",
+			"architect": {
+				"build": {
+					"builder": "@angular/build:application",
+					"options": {
+						"browser": "src/main.ts",
+						"index": "src/index.html",
+						"outputPath": "dist/lingo",
+						"tsConfig": "tsconfig.json",
+						"styles": [
+							"@angular/material/prebuilt-themes/azure-blue.css",
+							"src/styles.css"
+						]
+					}
+				},
+				"serve": {
+					"builder": "@angular/build:dev-server",
+					"options": {
+						"buildTarget": "lingo:build",
+						"proxyConfig": "proxy.json"
+					}
+				}
+			}
+		}
+	},
+	"version": 1
+}
