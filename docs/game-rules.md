@@ -1,37 +1,32 @@
 # Definitieve spelregels — 14 december 2026
 
-Dit document is leidend boven eerdere ontwerpen. Open punten hieronder zijn geen definitieve regels.
+Dit document is leidend boven eerdere ontwerpen.
 
 ## Normaal Lingo
 - Drie teams, drie rondes, drie normale woorden per ronde (4, 5, 6 letters per ronde). Eerste letter gegeven, vijf pogingen, standaard 180 seconden (eerdere ontwerpdefaults).
 - Correct antwoord op poging 1–5 levert respectievelijk 5/4/3/2/1 punten op.
 - Rood = juiste positie, geel = aanwezig op verkeerde positie, blauw/neutraal = niet aanwezig. Verwerk dubbele letters door exacte matches eerst te consumeren.
-- Bij niet geraden woord mogen andere teams het proberen. Overnamemechaniek en punten hiervoor nog afstemmen; toon het antwoord pas nadat de overnamemogelijkheid voorbij is.
+- Bij niet geraden woord mogen de andere teams via fysieke drukknoppen overnemen, elk maximaal één poging. Leiding registreert welk team eerst drukt; bij fout krijgt het andere team zijn kans. Correcte overname levert 1 punt en maximaal twee grabbelballen op, tenzij groot Lingo al geraden is. Toon het antwoord pas na afloop van de overnamefase.
 
 ## Grabbelbak
-- Na correct normaal woord maximaal twee fysieke ballen trekken; geen digitale trekking.
+- Iedere ronde begint met 6 groene, 6 rode en 6 gouden ballen.
+- Na correct normaal woord (ook bij overname) maximaal twee fysieke ballen trekken; geen digitale trekking. Niet meer grabbelen zodra groot Lingo in die ronde geraden is.
 - Groen: zet één nog verkeerd geplaatste letter van het grote woord op de juiste plek; bal blijft uit de bak.
 - Rood: grabbelen stopt direct; bal terugleggen.
 - Goud: geen voordeel; eventueel tweede bal trekken als maximum nog niet bereikt; bal terugleggen.
-- Aantallen per kleur nog niet bepaald; configureerbaar. Geen definitieve aantallen verzinnen.
-- Voor het recht op grabbelen na overname en groen wanneer anagram al opgelost is, zie open punten.
 
 ## Groot Lingo
 - Eén woord per ronde, 12–20 letters. Alle letters zichtbaar, gehusseld; rood = juiste positie, geel = verkeerde positie.
 - Alleen tussen de drie normale woorden, dus twee mogelijke vertoningen per ronde; niet na het derde normale woord. Standaard 30 seconden, leiding kan 60 kiezen.
-- De volgorde blijft behouden tussen vertoningen behalve door groene bal. Bij een groene bal behoud alle letters en eerder correcte posities; voorstel voor implementatie: verwissel twee posities zodat minstens één extra letter correct staat, bereken alle kleuren opnieuw.
+- De volgorde blijft behouden tussen vertoningen behalve door groene bal. Behoud alle letters en eerder correcte posities; voorgesteld algoritme: verwissel twee posities zodat minstens één extra letter correct staat, bereken alle kleuren opnieuw.
 - Verkeerd antwoord: team is voor de rest van de ronde uitgesloten van groot Lingo, niet van normaal Lingo. Reset uitsluiting volgende ronde.
-- Eerder besproken: fysieke rode drukknoppen, leiding registreert team/antwoord; geen hardware-integratie veronderstellen. Eerdere afspraak 10 punten voor correct groot woord, eenmaal per ronde; geen volgende vertoning na oplossing.
+- Fysieke rode drukknoppen; leiding registreert team/antwoord. Geen hardware-integratie vereist. Pauzeer timer tijdens antwoord, hervat resterende tijd na fout. Correct antwoord 10 punten, eenmaal per ronde; geen volgende vertoning na oplossing.
 
 ## Eindstand
-- Bij gelijke hoogste score: extra normaal Lingo-woord als beslissingsronde. Uitwerking van beurtvolgorde en herhaalde gelijke stand nog afstemmen.
+- Bij gelijke hoogste score krijgt ieder betrokken team een eigen extra normaal Lingo-woord als beslissingsronde.
 
-## Openstaande details
-1. Beginvoorraad groen/rood/goud en of de bak tussen rondes wordt aangevuld.
-2. Overname normaal woord: wie eerst mag, hoeveel pogingen/tijd, punten en grabbelrecht.
-3. Groene bal als groot woord al geraden of volledig correct geplaatst is.
-4. Afhandeling drukknop tijdens groot woord: timer pauzeren of doorlopen, antwoordtijd.
-5. Beslissingsronde: gelijke kans voor betrokken teams, wijze van antwoorden, herhalen bij gelijkspel.
-6. Definitieve woorden en reservewoorden.
-
-M01 en overige onafhankelijke onderdelen mogen doorgaan. Configureer open regels of laat ze expliciet onafgerond; behandel voorstellen niet als bevestigd.
+## Technische defaults (voorstellen, geen aanvullende bevestigde spelregels)
+- Overname en beantwoording na drukknop: leiding kan expliciet afronden; geen onbevestigde antwoordtimer hardcoderen.
+- Als alle anagramletters al goed staan maar het woord nog niet is geraden, registreer groene bal zonder verdere letterwijziging; geen automatische score.
+- Beslissingsronde: gelijkwaardige reservewoorden van dezelfde lengte, gelijke normale tijd/pogingen, vergelijk behaalde rondepunten afzonderlijk; bij opnieuw gelijkspel herhaal voor de gelijkstaande koplopers. Geen grabbelballen of groot Lingo in beslissingsronde. Houd deze keuzes configureerbaar of expliciet gedocumenteerd.
+- Definitieve woorden en reservewoorden worden later ingevuld; gebruik fictieve testconfiguratie.
