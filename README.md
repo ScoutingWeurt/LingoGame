@@ -12,4 +12,4 @@ Docker Compose achter een bestaande HTTPS reverse proxy. Eerste hostname: `lingo
 - [Architectuur](docs/architecture.md)
 - [Roadmap](docs/roadmap.md)
 
-M03 presenter: [Development](docs/development.md) · [Deployment](docs/deployment.md) · [Presenter](docs/presenter.md) · [Authentication](docs/authentication.md).
+M04 beamer: [Development](docs/development.md) · [Deployment](docs/deployment.md) · [Presenter](docs/presenter.md) · [Beamer](docs/beamer.md) · [Authentication](docs/authentication.md).

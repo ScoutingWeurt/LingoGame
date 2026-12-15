@@ -33,3 +33,16 @@ button { min-height:3rem; }
 .tiles span { display:inline-grid; place-items:center; width:2.5rem; height:2.5rem; margin:.15rem; border-radius:6px; background:#001a82; color:#fff; font-weight:700; }
 .tiles span.RED { background:#c62828; }.tiles span.YELLOW { background:#e2af00; }.tiles span.NEUTRAL { background:#001a82; }
 .login { max-width:28rem; display:grid; gap:1rem; }
+.beamer { min-height:100vh; box-sizing:border-box; overflow:hidden; padding:2.5vw; color:#fff; background:radial-gradient(circle at top,#10256e,#00113f 70%); display:grid; grid-template-rows:auto auto 1fr auto; gap:2vh; }
+lingo-root:has(.beamer)>header { display:none; } lingo-root:has(.beamer)>main { margin:0; max-width:none; padding:0; }
+.beamer-title { display:flex; align-items:center; justify-content:space-between; gap:1rem; color:#f5d477; text-transform:uppercase; letter-spacing:.08em; }
+.beamer-title h1 { margin:0; color:#fff; font-size:clamp(2rem,4vw,4.5rem); text-align:center; }
+.scoreboard { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5vw; }
+.scoreboard article { border:4px solid var(--team-color); border-radius:1rem; padding:1rem; min-height:7rem; display:grid; grid-template-columns:1fr auto; align-items:center; background:#fff;color:#00113f; }
+.scoreboard article.active { box-shadow:0 0 0 .35rem #f5d477; }
+.scoreboard b { font-size:clamp(1.2rem,2.4vw,2.5rem); }.scoreboard strong { font-size:clamp(2rem,4vw,4rem); }.scoreboard small { grid-column:1/-1; color:#001a82; font-weight:700; }
+.stage { display:grid; place-items:center; text-align:center; min-height:0; }.message h2,.result h2,.word h2,.big-word h2 { font-size:clamp(2rem,5vw,5rem); margin:.5rem; }.message p,.result p { font-size:clamp(1.2rem,2.5vw,2.5rem); }.timer { color:#f5d477; font-size:clamp(2rem,5vw,5rem); font-weight:800; }
+.grid { display:grid; gap:.4rem; }.grid span,.empty-row { display:inline-grid; place-items:center; width:clamp(3rem,6vw,7rem); height:clamp(3rem,6vw,7rem); margin:.15rem; background:#001a82; color:#fff; border-radius:.4rem; font-size:clamp(2rem,4vw,4rem); font-weight:800; }.grid span.RED { background:#c62828; }.grid span.YELLOW { background:#001a82; border:5px solid #f5d477; }.grid span.NEUTRAL { background:#001a82; }
+.anagram { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; max-width:90vw; }.anagram span { display:grid; place-items:center; width:clamp(2.5rem,5vw,6rem); height:clamp(3rem,7vw,7rem); border-radius:.45rem; color:#fff; background:#001a82; font-size:clamp(2rem,5vw,5rem); font-weight:800; }.anagram span.RED { background:#c62828; }.anagram span.YELLOW { background:#001a82; border:5px solid #f5d477; }
+.ball { font-size:clamp(6rem,20vw,16rem); line-height:1; text-shadow:0 .2rem .5rem #000; }.ball.green { color:#19a34a; }.ball.red { color:#d12d2d; }.ball.gold { color:#f5d477; } .beamer footer { text-align:center; color:#d5dcf4; }.beamer .offline { color:#f5d477; }.fullscreen { position:absolute; top:.75rem; right:.75rem; opacity:.5; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }

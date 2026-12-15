@@ -235,7 +235,7 @@ export class Store {
 				: {}),
 			...(s.phase === "BALL_DRAW" ||
 			(drawHistory.length &&
-				(s.phase === "ROUND_RESULT" || s.phase.startsWith("BIG_WORD")))
+				(s.phase === "WORD_RESULT" || s.phase === "ROUND_RESULT" || s.phase.startsWith("BIG_WORD")))
 				? {
 						drawHistory,
 						latestDraw: drawHistory.at(-1) ?? null,
