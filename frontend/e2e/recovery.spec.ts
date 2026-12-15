@@ -2,6 +2,9 @@ import { existsSync, writeFileSync, unlinkSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const pin = process.env.PRESENTER_PIN ?? "1234";
+const markerDir = existsSync("/work") ? "/work" : "/tmp";
+const readyMarker = `${markerDir}/recovery-ready`;
+const restartedMarker = `${markerDir}/recovery-restarted`;
 
 test("presenter refresh preserves a paused timer and private state", async ({ page }) => {
   await page.goto("/presentatie");
@@ -17,10 +20,10 @@ test("presenter refresh preserves a paused timer and private state", async ({ pa
   await page.getByRole("button", { name: "Pauzeren" }).click();
   await expect(page.getByText(/paused|seconden/)).toBeVisible();
   const before = (await (await page.request.get("/api/game/controller")).json()) as { revision: number; currentAnswer: string; state: { phase: string; remaining: number } };
-  writeFileSync("/work/recovery-ready", "restart-check\n");
+  writeFileSync(readyMarker, "restart-check\n");
   try {
     if (process.env.RECOVERY_ORCHESTRATED === "true") {
-      await expect.poll(() => existsSync("/work/recovery-restarted"), { timeout: 120_000 }).toBe(true);
+      await expect.poll(() => existsSync(restartedMarker), { timeout: 120_000 }).toBe(true);
     } else {
       await page.waitForTimeout(3_000);
     }
@@ -37,6 +40,6 @@ test("presenter refresh preserves a paused timer and private state", async ({ pa
     expect(after.state.phase).toBe(before.state.phase);
     expect(after.state.remaining).toBeGreaterThan(0);
   } finally {
-    try { unlinkSync("/work/recovery-ready"); } catch { /* external orchestration may already remove it */ }
+    try { unlinkSync(readyMarker); } catch { /* external orchestration may already remove it */ }
   }
 });
