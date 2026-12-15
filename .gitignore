@@ -34,3 +34,6 @@ config/game.*.json
 !config/game.example.json
 test-results/
 recovery-ready
+recovery-restarted
+backups/
+*.tgz

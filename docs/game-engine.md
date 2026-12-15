@@ -1,5 +1,5 @@
 # Game engine
-The private schema-v2 configuration assigns team IDs 0, 1, 2 in red, green, gold order. Use the fictional example for rehearsal; replace the M01 empty configuration before upgrading. Each round uses three different words of the same length (4, then 5, then 6). Reserve words must be distinct, unused and equal length. Keep real answers outside Git.
+The private schema-v2 configuration assigns team IDs 0, 1, 2 in red, green, gold order. Use the fictional example for rehearsal; supply a validated private configuration for the event. Each round uses three different words of the same length (4, then 5, then 6). Reserve words must be distinct, unused and equal length (4–6 letters). The schema allows an empty reserve list; prepare enough for repeated tiebreaks to avoid manual shortage resolution. Keep real answers outside Git.
 
 The scheduled team is (round index + word index) modulo three. Guesses are trimmed and uppercased, must be ASCII letters, match length and first letter, and be new for that word. Feedback consumes exact positions before matching remaining occurrences. Exact hints accumulate. A correct normal guess scores 5/4/3/2/1. Each other team may buzz once in the steal phase; a successful steal earns one point and does not change the schedule.
 

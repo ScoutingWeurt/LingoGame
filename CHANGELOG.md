@@ -1,14 +1,15 @@
 # Changelog
 
-## 1.0.0 (release candidate)
+## 1.0.0 — release candidate
 
-- Complete Angular presenter and public Christmas beamer screens.
-- Persistent NestJS game engine with normal Lingo, stealing, grab-bag, Big
-  Lingo and tiebreaker state handling.
-- PIN-protected presenter sessions with CSRF protection and secure-cookie
-  production defaults.
-- Docker Compose deployment with persistent state and read-only game config.
-- Release validation, rehearsal and rollback documentation.
+Initial implementation merged in PRs #6–#10.
 
-The final event configuration, practical projector rehearsal and physical
-buzzer/grab-bag checks remain release gates before creating the final tag.
+- Angular presenter and public Dutch Christmas beamer views.
+- Server-authoritative normal Lingo, word stealing, physical grab-bag registration, Big Lingo and reserve-word tiebreaker.
+- Persistent JSON journal, revision-aware commands, timer recovery, reset, undo and manual score corrections.
+- PIN-protected presenter sessions, CSRF protection, rate limiting, secure-cookie production Compose defaults and public/private state separation.
+- Docker Compose deployment, read-only schema-v2 game configuration, config validator, health checks and CI.
+- Complete nine-word browser game, repeated tiebreaker, authentication, restart and secure-cookie validation.
+- Deployment runbook, Dutch operator manual and rehearsal/release checklists.
+
+The final implementation PR passed hosted CI. Application metadata is 1.0.0; the final tag, image publication, deployment and real event acceptance are not asserted here. See [release checklist](docs/release-checklist.md).

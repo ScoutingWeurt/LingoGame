@@ -16,3 +16,7 @@ The display is designed for 16:9 projectors, with fluid typography for 1920×108
 and 1280×720. The fullscreen button is optional; browser fullscreen permission
 is respected. Connection loss retains the latest safe scoreboard and shows a
 discreet Dutch status message. Reduced-motion preferences disable transitions.
+
+## Operation and limits
+
+Use the public route on a separate projector browser; no PIN is needed. It follows the backend rather than advancing independently. Local deadline checks hide expired anagram letters while awaiting the server. Ball-result presentation and tiebreaker views are phase-aware. Do not expose private operator screens on the projector. A venue rehearsal remains necessary to verify actual readability, all phase layouts and network recovery; see [rehearsal checklist](rehearsal-checklist.md).

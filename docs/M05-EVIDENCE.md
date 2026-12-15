@@ -61,7 +61,7 @@ Results:
   and required login again.
 - The hosted-style orchestration starts the Playwright container in the
   background, waits for a non-secret `restart-check` marker, restarts the
-  backend container, and waits for the full suite. The marker is ignored by
+  backend container, waits for readiness, signals restart completion and waits for the dedicated recovery test. The marker is ignored by
   Git and never contains an event answer.
 - Secure-cookie behavior was separately executed with `COOKIE_SECURE=true`;
   the session cookie was HttpOnly, SameSite=Strict and Secure.
@@ -91,8 +91,7 @@ public/private information boundaries.
 `backend/src/validate-config.ts` validates schema-v2 structure, word lengths,
 reserve lengths/uniqueness, duplicate answers, teams/colors, scoring and ball
 inventory. Production uses a 15-minute rate-limit window and secure cookies by
-default. CI overrides only the rate-limit duration and `COOKIE_SECURE` for its
-isolated HTTP environment; production validation is unchanged.
+default. CI also shortens the session TTL and rate-limit window for isolated authentication tests, and disables Secure only for its HTTP stack. The separate secure-cookie stack enables Secure. Production defaults remain eight hours, 15 minutes and Secure cookies under Compose.
 
 ## Remaining manual gates
 
@@ -100,9 +99,9 @@ Automated software cannot verify the real projector viewing distance, physical
 buzzer wiring or physical ball inventory. A practical rehearsal using
 [docs/rehearsal-checklist.md](./rehearsal-checklist.md), final private event
 configuration validation, HTTPS reverse-proxy verification and operator signoff
-remain mandatory before tagging or deploying v1.0.0. No release tag, image
+remain mandatory before final live acceptance and release publication. An isolated rehearsal deployment is required to perform those checks. No release tag, image
 publication or production deployment was performed.
 
-At this update, hosted Foundation checks for PR #10 were still reported as
-`unknown` by the GitHub status API; local validation is not substituted for
-hosted results.
+## Hosted validation update
+
+The final PR #10 head `e2f1c80` passed [Foundation run 49560485824](https://github.com/ScoutingWeurt/LingoGame/actions/runs/49560485824). The PR was merged into main as `8f54d84`. This verifies the final PR-head workflow, not a separate run against the squash commit or a live deployment. The local counts above remain historical evidence.

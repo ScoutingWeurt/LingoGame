@@ -1,13 +1,15 @@
-# Functionele requirements
+# Functional requirements
 
-## Spel
-- Zie [game-rules.md](game-rules.md) voor de leidende spelregels, inclusief overname, grabbelballen, rood/gele feedback, uitsluiting bij fout groot woord en beslissingsronde.
-- Drie teams, drie rondes, negen normale woorden; groot woord uitsluitend tussen normale woorden, standaard 30 seconden (60 optioneel).
-- Volg de bevestigde regels in game-rules.md; technische defaults zijn voorstellen en moeten expliciet gedocumenteerd worden.
+The authoritative gameplay specification is [game-rules.md](game-rules.md). The initial feature set is implemented; see the [release checklist](release-checklist.md) for acceptance rather than treating this document as test evidence.
 
-## Schermen
-- /: schermkeuze; /beamer: read-only; /presentatie: PIN-beveiligde bediening.
-- Beamer: Scouting Weurt blauw #001a82, permanent scorebord van alle teams in alle fases, actieve team witte rand. 16:9, grote leesbare letters, fullscreen; geen bedieningsknoppen of geheime antwoorden.
-- Presentatie: mobiel, correcte antwoorden, invoer, starten/pauzeren/hervatten/stoppen, volgende fase, fysieke ballen registreren, 30/60 sec anagram, scorecorrectie, undo, reset met bevestiging.
-- Welkomstscherm, normale woorden, resultaten, grabbelen, anagram, tussenstand, einduitslag. Overgangen door leiding, timer eindigt automatisch.
-- Nederlandse interface, geen externe runtime assets nodig.
+## Game
+
+Three teams, three rounds and nine scheduled normal words (4, 5 and 6 letters), five guesses and 180 seconds per normal word. The first letter is provided. Score by attempt, permit one steal per other eligible team, register physical ball draws, and offer a long anagram between scheduled words only. The big-word timer is 30 seconds or 60 seconds at the operator's choice. Keep exclusions, inventory, scores and timer state on the server. Resolve tied leaders using separate reserve words and separate tiebreaker scores.
+
+## Screens
+
+- `/`: screen selection.
+- `/beamer`: public read-only 16:9 display, Scouting Weurt blue #001a82, permanent three-team scoreboard, active-team outline, clear letters, phase-specific results and fullscreen option. No private answers before their permitted disclosure.
+- `/presentatie`: PIN-protected operator interface, current answers, guesses, start/pause/resume/stop, phase advancement, physical buzzer and ball registration, big-word assessment, tiebreaker, score corrections, undo and confirmed reset.
+
+The interface is Dutch. The operator controls phase advancement; the server handles timer expiry. No physical hardware integration or external runtime assets are required.

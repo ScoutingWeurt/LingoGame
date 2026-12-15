@@ -1,5 +1,7 @@
 # M04 validation evidence
 
+> Historical milestone evidence. Statements about pending work describe that milestone at the time of testing; see [M05 release validation](M05-EVIDENCE.md) and the [current release checklist](release-checklist.md) for subsequent results.
+
 Implementation commit: `1b6baba` (rebased directly onto `origin/main`).
 
 The beamer is implemented as a public Angular service/component with revision-

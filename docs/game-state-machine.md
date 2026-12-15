@@ -29,3 +29,5 @@ stateDiagram-v2
  TIEBREAK_READY --> GAME_FINISHED: controller resolves reserve shortage
 ```
 Pause/resume change the timer, not the phase. Steal buzz selection stays in WORD_STEAL until a correct guess, exhaustion or explicit completion. A big-word buzz suspends its timer until assessment. A wrong answer excludes only that team from big Lingo until next round. No separate answer timer. Draws end on red, the second ball or advance. The big word is skipped after solution and after the third scheduled word.
+
+A completed third word may still lead to an eligible ball draw, but never to another Big Lingo display. If the big word was already solved, both later draws and big displays are skipped. A confirmed reset returns any phase to LOBBY with the same configuration and fresh permutations; it is an undo boundary. See [game engine](game-engine.md).

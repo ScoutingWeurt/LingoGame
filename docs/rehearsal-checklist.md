@@ -8,9 +8,11 @@ fysieke grabbelbak werkt. Voer deze checklist handmatig uit in de zaal:
 - [ ] Test alle drie fysieke buzzerknoppen met de juiste teamnaam.
 - [ ] Leg zes groene, zes rode en zes gouden ballen klaar; registreer één draw
       van iedere kleur.
-- [ ] Doorloop minimaal één woord met foutieve gok, hint, steal en pauze/hervat.
+- [ ] Doorloop het volledige proefspel met negen woorden, drie rondes, foutieve gok, hint, overname en pauze/hervat. Gebruik fictieve woorden.
 - [ ] Start Groot Lingo met 30 en 60 seconden; test correct en incorrect.
 - [ ] Controleer dat de beamer geen geheime antwoorden toont vóór resultaat.
-- [ ] Controleer scores, reset, undo en scorecorrectie met de leiding.
-- [ ] Maak een backup van de state-volume en de bijbehorende private config.
+- [ ] Controleer scores, beslissingsronde, reset, undo en scorecorrectie met de leiding.
+- [ ] Test netwerkonderbreking en herstart; log opnieuw in en controleer de spelstand.
+- [ ] Controleer HTTPS en WebSocket-verbinding via de echte reverse proxy.
+- [ ] Maak een beveiligde back-up van het state-volume en de bijbehorende private configuratie.
 - [ ] Noteer operator, datum, commit-SHA en eventuele afwijkingen.
