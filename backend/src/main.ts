@@ -17,7 +17,6 @@ let store: Store;
 type Session = { csrf: string; expires: number };
 const sessions = new Map<string, Session>();
 const attempts = new Map<string, { count: number; reset: number }>();
-const sessionTtl = 8 * 60 * 60 * 1000;
 type RequestLike = { ip?: string; method: string; headers: Record<string,string| string[] | undefined> };
 type ResponseLike = { cookie: (...args: unknown[]) => void; clearCookie: (...args: unknown[]) => void };
 function value(req: RequestLike, name: string) { return typeof req.headers.cookie === "string" ? req.headers.cookie.split("; ").find((v: string) => v.startsWith(`${name}=`))?.slice(name.length + 1) : undefined; }
@@ -35,9 +34,9 @@ function protectedRequest(req: RequestLike) {
 @Controller("auth") class AuthApi {
  @Post("login") login(@Req() req: RequestLike,@Body() body:{pin?:string},@Res({passthrough:true}) res:ResponseLike) {
   const ip=req.ip||"unknown",now=Date.now(),limit=attempts.get(ip); if(limit&&limit.reset>now&&limit.count>=5) throw new HttpException("Too many attempts",HttpStatus.TOO_MANY_REQUESTS);
-  if(!settings.PRESENTER_PIN||!settings.SESSION_SECRET||body.pin!==settings.PRESENTER_PIN){attempts.set(ip,limit&&limit.reset>now?{count:limit.count+1,reset:limit.reset}:{count:1,reset:now+900000});throw new UnauthorizedException();}
-  attempts.delete(ip);const id=randomBytes(32).toString("base64url"),csrf=randomBytes(24).toString("base64url");sessions.set(id,{csrf,expires:now+sessionTtl});
-  res.cookie("lingo_session",id,{httpOnly:true,secure:settings.COOKIE_SECURE,sameSite:"strict",maxAge:sessionTtl,path:"/"});res.cookie("lingo_csrf",csrf,{httpOnly:false,secure:settings.COOKIE_SECURE,sameSite:"strict",maxAge:sessionTtl,path:"/"});return {authenticated:true,expires:now+sessionTtl,csrf};
+  if(!settings.PRESENTER_PIN||!settings.SESSION_SECRET||body.pin!==settings.PRESENTER_PIN){attempts.set(ip,limit&&limit.reset>now?{count:limit.count+1,reset:limit.reset}:{count:1,reset:now+settings.AUTH_RATE_LIMIT_WINDOW_MS});throw new UnauthorizedException();}
+  attempts.delete(ip);const id=randomBytes(32).toString("base64url"),csrf=randomBytes(24).toString("base64url");sessions.set(id,{csrf,expires:now+settings.SESSION_TTL_MS});
+  res.cookie("lingo_session",id,{httpOnly:true,secure:settings.COOKIE_SECURE,sameSite:"strict",maxAge:settings.SESSION_TTL_MS,path:"/"});res.cookie("lingo_csrf",csrf,{httpOnly:false,secure:settings.COOKIE_SECURE,sameSite:"strict",maxAge:settings.SESSION_TTL_MS,path:"/"});return {authenticated:true,expires:now+settings.SESSION_TTL_MS,csrf};
  }
  @Get("session") status(@Req() req:RequestLike){const {current}=protectedRequest(req);return {authenticated:true,expires:current.expires,csrf:current.csrf};}
  @Post("logout") logout(@Req() req:RequestLike,@Res({passthrough:true}) res:ResponseLike){const {id}=protectedRequest(req);sessions.delete(id);res.clearCookie("lingo_session",{path:"/"});res.clearCookie("lingo_csrf",{path:"/"});return {authenticated:false};}

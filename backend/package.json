@@ -2,13 +2,14 @@
   "type": "module",
   "name": "lingo-backend",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
     "lint": "biome lint src",
     "typecheck": "tsc --noEmit",
-    "dev": "tsc-watch --onSuccess \"node dist/main.js\""
+    "dev": "tsc-watch --onSuccess \"node dist/main.js\"",
+    "validate-config": "npm run build && node dist/validate-config.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",

@@ -19,10 +19,14 @@ test("presenter and public beamer stay synchronized through a representative gam
   await presenter.getByRole("button", { name: "Start spel" }).click();
   await presenter.getByRole("button", { name: "Start woord" }).click();
   await presenter.getByLabel("Antwoord").fill("ZARA");
-  await presenter.getByRole("button", { name: "Antwoord indienen" }).click();
+  const submitGuess = presenter.getByRole("button", { name: "Antwoord indienen" });
+  await expect(submitGuess).toBeEnabled();
+  await submitGuess.click();
+  await expect(presenter.getByText("Pogingen over: 4")).toBeVisible();
   await expect(beamer.locator(".grid")).toBeVisible();
   await presenter.getByLabel("Antwoord").fill("ZARO");
-  await presenter.getByRole("button", { name: "Antwoord indienen" }).click();
+  await expect(submitGuess).toBeEnabled();
+  await submitGuess.click();
   await expect(beamer.getByText(/Woordresultaat|Groot Lingo/)).toBeVisible();
 
   await presenter.getByRole("button", { name: "Volgende" }).click();
