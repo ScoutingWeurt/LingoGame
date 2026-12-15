@@ -1,6 +1,6 @@
 # M04 validation evidence
 
-Implementation commit: pending.
+Implementation commit: `d6f2424` (rebased directly onto `origin/main`).
 
 The beamer is implemented as a public Angular service/component with revision-
 aware REST and Socket.IO synchronization, permanent scoreboard, phase-specific
