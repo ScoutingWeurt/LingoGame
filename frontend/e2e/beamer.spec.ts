@@ -11,14 +11,46 @@ test.describe("publiek beamerscherm", () => {
     await expect(page.getByText(/Pincode/)).toHaveCount(0);
   });
 
-  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }]) {
+  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1366, height: 768 }]) {
     test(`geen overflow op ${viewport.width}x${viewport.height}`, async ({ browser }) => {
       const context = await browser.newContext({ viewport });
       const page = await context.newPage();
       await page.goto("/beamer");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await page.screenshot({ path: `test-results/beamer-${viewport.width}.png`, fullPage: true });
+      expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+      const bounds = await page.locator(".beamer").boundingBox();
+      expect(bounds?.width).toBeGreaterThan(viewport.width - 4);
+      expect(bounds?.height).toBeGreaterThan(viewport.height - 4);
+      const stage = await page.locator(".stage").boundingBox();
+      expect(stage?.y).toBeGreaterThanOrEqual(0);
+      expect((stage?.y ?? 0) + (stage?.height ?? 0)).toBeLessThanOrEqual(viewport.height + 1);
+      const cards = await page.locator(".scoreboard article").evaluateAll(els => els.map(el => (el as HTMLElement).getBoundingClientRect().height));
+      expect(cards).toHaveLength(3);
+      expect(Math.max(...cards) - Math.min(...cards)).toBeLessThan(3);
+      await page.screenshot({ path: `test-results/beamer-${viewport.width}.png` });
       await context.close();
     });
   }
+
+  test("renders the complete five-row four-letter board and fullscreen control", async ({ page }) => {
+    await page.goto("/presentatie");
+    await page.getByLabel("Pincode").fill(process.env.PRESENTER_PIN ?? "1234");
+    await page.getByRole("button", { name: "Inloggen" }).click();
+    await expect(page.getByRole("heading", { name: "Kerstballen Lingo" })).toBeVisible();
+    page.once("dialog", dialog => dialog.accept());
+    const reset = page.getByRole("button", { name: "Spel resetten" });
+    if (await reset.isVisible()) await reset.click();
+    await page.reload();
+    const startGame = page.getByRole("button", { name: "Start spel" });
+    if (await startGame.isVisible()) await startGame.click();
+    await page.getByRole("button", { name: "Start woord" }).click();
+    const beamer = await page.context().newPage();
+    await beamer.setViewportSize({ width: 1366, height: 768 });
+    await beamer.goto("/beamer");
+    await expect(beamer.locator(".grid-row")).toHaveCount(5);
+    await expect(beamer.locator(".grid-cell")).toHaveCount(20);
+    await expect(beamer.getByRole("button", { name: "Volledig scherm" })).toBeVisible();
+    await beamer.screenshot({ path: "test-results/beamer-normal-1366.png" });
+    await beamer.close();
+  });
 });

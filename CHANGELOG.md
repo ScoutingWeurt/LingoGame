@@ -4,6 +4,15 @@
 
 Initial implementation merged in PRs #6–#10.
 
+### Unreleased projector fix
+
+- The `/beamer` route now uses the complete viewport with compact widescreen
+  score cards, bounded stage content and a fullscreen toggle.
+- Normal Lingo displays the complete five-row grid with server-authoritative
+  feedback and responsive four-, five- and six-letter tiles.
+- Added viewport regression coverage and clearer local-HTTP secure-cookie login
+  diagnostics for presenter operators.
+
 - Angular presenter and public Dutch Christmas beamer views.
 - Server-authoritative normal Lingo, word stealing, physical grab-bag registration, Big Lingo and reserve-word tiebreaker.
 - Persistent JSON journal, revision-aware commands, timer recovery, reset, undo and manual score corrections.

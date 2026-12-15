@@ -16,6 +16,8 @@ The five implementation milestones (M01–M05) are merged. Application metadata 
 - Word stealing, physical green/red/gold ball registration and timed 12–20-letter Big Lingo anagrams.
 - Separate tiebreaker scores, final winner, score corrections, undo and confirmed reset.
 - Public 16:9 projector view and responsive private presenter interface.
+- Projector layout fills the viewport at common 16:9 resolutions without page
+  scrolling and includes a five-row normal Lingo board.
 - Server-authoritative timers, scores and game state; real-time Socket.IO updates and durable single-instance JSON journal.
 - PIN authentication, session cookies, CSRF protection and a separate public data projection.
 
