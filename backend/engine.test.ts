@@ -41,6 +41,13 @@ test("letter counts and green swaps preserve exact matches", () => {
 	expect(green("AABB", "ABBA")).toBe("AABB");
 	expect(green("AABB", "AABB")).toBe("AABB");
 });
+test("LUKA feedback stays positional across consecutive guesses", () => {
+
+	expect(feedback("LUKA", "LEEG")).toEqual(["RED", "NEUTRAL", "NEUTRAL", "NEUTRAL"]);
+	expect(feedback("LUKA", "LEGO")).toEqual(["RED", "NEUTRAL", "NEUTRAL", "NEUTRAL"]);
+	expect(feedback("LUKA", "LIJK")).toEqual(["RED", "NEUTRAL", "NEUTRAL", "YELLOW"]);
+	expect(feedback("LUKA", "LUST")).toEqual(["RED", "RED", "NEUTRAL", "NEUTRAL"]);
+});
 test.each([1, 2, 3, 4, 5])("normal score for attempt %i", (attempt) => {
 	const { s, run, advance, start } = fixture();
 	advance();

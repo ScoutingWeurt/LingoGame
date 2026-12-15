@@ -120,7 +120,20 @@ test("complete presenter-driven three-round game with public beamer", async ({ b
   await expect(beamer.locator(".anagram")).toHaveCount(0);
   const firstBig = await controller(presenter);
   await startBig(presenter, 30);
-  await expect(beamer.locator(".anagram span")).toHaveCount(firstBig.bigAnswer!.length);
+  await expect(beamer.locator(".anagram-tile")).toHaveCount(firstBig.bigAnswer!.length);
+  const anagramGeometry = await beamer.locator(".anagram-tile").evaluateAll((tiles) => tiles.map((tile) => {
+    const tileRect = tile.getBoundingClientRect();
+    const letterRect = tile.querySelector<HTMLElement>(".tile-letter")!.getBoundingClientRect();
+    const marker = tile.querySelector<HTMLElement>(".tile-marker");
+    return { tile: tileRect.toJSON(), letter: letterRect.toJSON(), marker: marker?.getBoundingClientRect().toJSON() };
+  }));
+  for (const geometry of anagramGeometry) {
+    expect(geometry.letter.left).toBeGreaterThanOrEqual(geometry.tile.left);
+    expect(geometry.letter.right).toBeLessThanOrEqual(geometry.tile.right);
+    if (geometry.marker && geometry.marker.width > 0) {
+      expect(geometry.marker.width / geometry.tile.width).toBeGreaterThan(.8);
+    }
+  }
   await presenter.getByRole("button", { name: "Stoppen" }).click();
   await waitPhase(presenter, "BIG_WORD_RESULT");
   await presenter.getByRole("button", { name: "Volgende" }).click();
@@ -138,7 +151,7 @@ test("complete presenter-driven three-round game with public beamer", async ({ b
   await draw(presenter, "Rood");
   const secondBig = await controller(presenter);
   await startBig(presenter, 60);
-  await expect(beamer.locator(".anagram span")).toHaveCount(secondBig.bigAnswer!.length);
+  await expect(beamer.locator(".anagram-tile")).toHaveCount(secondBig.bigAnswer!.length);
   await buzzAndAssess(presenter, "Rood", false);
   await expect(beamer.getByText(/Rood/)).toBeVisible();
   await finishBig(presenter, "Goud");

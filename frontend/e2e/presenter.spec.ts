@@ -39,8 +39,27 @@ test.describe("presenter interface", () => {
     if (await startGame.isVisible()) await startGame.click();
     await expect(page.getByRole("button", { name: "Start woord" })).toBeVisible();
     await page.getByRole("button", { name: "Start woord" }).click();
-    await expect(page.getByLabel("Antwoord")).toBeVisible();
+    const input = page.getByLabel("Antwoord");
+    await expect(input).toBeVisible();
+    expect(await input.evaluate((element) => getComputedStyle(element).borderTopWidth)).not.toBe("0px");
     await expect(page.getByRole("button", { name: "Pauzeren" })).toBeVisible();
+    expect(await page.locator(".panel .timer").evaluate((element) => getComputedStyle(element).color)).toBe("rgb(0, 26, 130)");
+    expect(await page.getByRole("button", { name: "Pauzeren" }).evaluate((element) => getComputedStyle(element).borderTopWidth)).not.toBe("0px");
+    await input.fill("ZAAR");
+    await page.getByRole("button", { name: "Antwoord indienen" }).click();
+    await expect(page.locator(".feedback-tile")).toHaveCount(4);
+    await expect(page.locator(".feedback-tile.RED")).toHaveCount(2);
+    await expect(page.locator(".feedback-tile.YELLOW")).toHaveCount(1);
+    const yellow = page.locator(".feedback-tile.YELLOW");
+    const yellowGeometry = await yellow.evaluate((tile) => {
+      const tileRect = tile.getBoundingClientRect();
+      const markerRect = tile.querySelector<HTMLElement>(".tile-marker")!.getBoundingClientRect();
+      const letterRect = tile.querySelector<HTMLElement>(".tile-letter")!.getBoundingClientRect();
+      return { tile: tileRect.toJSON(), marker: markerRect.toJSON(), letter: letterRect.toJSON() };
+    });
+    expect(yellowGeometry.marker.width / yellowGeometry.tile.width).toBeGreaterThan(.8);
+    expect(yellowGeometry.letter.left).toBeGreaterThanOrEqual(yellowGeometry.tile.left);
+    expect(yellowGeometry.letter.right).toBeLessThanOrEqual(yellowGeometry.tile.right);
   });
 
   test("keeps the mobile presenter within the viewport", async ({ browser }) => {
