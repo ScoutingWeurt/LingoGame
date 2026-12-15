@@ -8,7 +8,7 @@ The application interface and operator guide are in Dutch.
 
 ## Project status
 
-The five implementation milestones (M01–M05) are merged. Application metadata is at version 1.0.0; this is release preparation, not confirmation of a published release or a live deployment. The final implementation PR [#10](../../pull/10) passed hosted CI ([run 49560485824](../../actions/runs/49560485824)). Local release evidence records 16 unit tests and 18 browser tests passing across the regular, restart and secure-cookie suites. A real venue rehearsal and deployment acceptance are still required.
+The five implementation milestones (M01–M05) are merged. Application metadata is at version 1.0.0; this is release preparation, not confirmation of a published release or a live deployment. The final implementation PR [#10](https://github.com/ScoutingWeurt/LingoGame/pull/10) passed hosted CI ([run 49560485824](https://github.com/ScoutingWeurt/LingoGame/actions/runs/49560485824)). Local release evidence records 16 unit tests and 18 browser tests passing across the regular, restart and secure-cookie suites. A real venue rehearsal and deployment acceptance are still required.
 
 ## Features
 
