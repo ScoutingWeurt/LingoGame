@@ -14,6 +14,9 @@ jobs:
           done
       - run: |
           cp config/game.example.json config/game.json
+          echo "PRESENTER_PIN=1234" >> "$GITHUB_ENV"
+          echo "SESSION_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" >> "$GITHUB_ENV"
+          echo "COOKIE_SECURE=false" >> "$GITHUB_ENV"
           docker compose config -q
           docker compose -f compose.yaml -f compose.dev.yaml config -q
           docker compose up -d --build --wait

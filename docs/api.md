@@ -3,7 +3,7 @@ GET /api/game returns the public snapshot. Socket.IO emits the same payload as g
 
 GET /api/game/controller adds currentAnswer, bigAnswer, full state and the event journal. POST /api/game/commands takes a JSON envelope with id (UUID), revision (last observed integer) and action. Success returns the private snapshot. An exact retry is acknowledged without repeating effects; conflicting ID reuse, stale revision and illegal commands return 409. Malformed commands return 400. Errors use Nest HTTP error envelopes. Socket clients cannot mutate state.
 
-Both private endpoints require Authorization: Bearer TOKEN. Set CONTROLLER_TOKEN to a random secret of at least 32 characters on the backend, never in the frontend or configuration example. If unset or short, all private requests return 403. Use TLS outside localhost. This boundary is for trusted operators until M03 adds PIN sessions.
+Private controller snapshots and commands require an authenticated presenter session. Login with `POST /api/auth/login` using the configured PIN; the server issues an HttpOnly `lingo_session` cookie and a CSRF cookie/token. State-changing requests must send `X-CSRF-Token`. The former M02 bearer-token mechanism is removed.
 
 | action.type | Additional fields | Use |
 |---|---|---|
