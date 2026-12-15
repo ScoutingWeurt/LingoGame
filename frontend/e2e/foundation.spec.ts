@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { io } from "socket.io-client";
 for (const [path, heading] of [
 	["/", "Scherm kiezen"],
-	["/beamer", "Beamerscherm"],
+	["/beamer", "Kerstballen Lingo"],
 	["/presentatie", "Spelbediening"],
 ]) {
 	test(path, async ({ page }) => {
