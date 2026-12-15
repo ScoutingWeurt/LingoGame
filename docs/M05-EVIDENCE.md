@@ -49,6 +49,10 @@ Results:
   - 1 complete three-round game
   - 1 production-cookie attribute test
   - 1 repeated tiebreaker and reserve-shortage resolution
+- The final split orchestration was also executed independently: regular suite
+  **16 discovered, 16 passed, 0 failed, 0 skipped**; dedicated restart recovery
+  **1/1 passed**; dedicated secure-cookie validation **1/1 passed**. These are
+  separate runs of the current workflow structure, not historical results.
 - Backend/frontend lint, type checking and production builds passed. Frontend
   Biome reports 9 non-blocking existing warnings and no errors.
 - Production and development Compose configuration validation passed.
