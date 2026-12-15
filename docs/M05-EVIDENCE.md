@@ -47,6 +47,9 @@ Results:
   and required login again.
 - Screenshots were captured by the beamer and presenter Playwright tests under
   `frontend/test-results/` (lobby, 1920×1080, 1280×720 and mobile coverage).
+- The final score assertion was rerun after the last test-only commit: **1/1
+  complete-game test passed**, with final scores `[35, 9, 19]` and the
+  authoritative winner selected.
 
 ## Release-gate coverage
 
