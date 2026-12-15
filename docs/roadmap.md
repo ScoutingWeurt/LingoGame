@@ -10,7 +10,7 @@ LingoGame was developed for a Scouting Weurt Christmas event. The initial implem
 | M04 | Public 16:9 beamer, permanent scoreboard and synchronized phase views | Merged in PR #9 |
 | M05 | Complete game simulation, tiebreaker, authentication and recovery validation, release runbooks | Merged in PR #10 |
 
-The final M05 PR head passed [hosted CI](../../../actions/runs/49560485824). Historical milestone evidence records the tests available at each stage; [M05 evidence](M05-EVIDENCE.md) records the later validation.
+The final M05 PR head passed [hosted CI](https://github.com/ScoutingWeurt/LingoGame/actions/runs/49560485824). Historical milestone evidence records the tests available at each stage; [M05 evidence](M05-EVIDENCE.md) records the later validation.
 
 ## Remaining release work
 
