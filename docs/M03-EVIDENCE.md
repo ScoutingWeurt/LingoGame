@@ -35,3 +35,11 @@ countdown and active-team highlighting by team index.
 
 The full-game simulation and remaining authentication/gameplay scenarios are
 still outstanding and are not claimed as passed.
+
+## Final functional correction run
+
+With a fresh isolated Compose project and newly built frontend, the matching
+Playwright container executed the full existing browser suite: **9/9 passed**
+(5 foundation tests and 4 presenter tests). This verifies the UUID fix and the
+presenter start-word path. It does not constitute the required nine-word,
+three-round game simulation; that scenario remains a limitation.
