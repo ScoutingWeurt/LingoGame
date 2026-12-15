@@ -33,6 +33,8 @@ test.describe("presenter interface", () => {
     page.once("dialog", dialog => dialog.accept());
     const reset = page.getByRole("button", { name: "Spel resetten" });
     if (await reset.isVisible()) await reset.click();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Start spel" })).toBeVisible();
     const startGame = page.getByRole("button", { name: "Start spel" });
     if (await startGame.isVisible()) await startGame.click();
     await expect(page.getByRole("button", { name: "Start woord" })).toBeVisible();

@@ -34,6 +34,7 @@ button { min-height:3rem; }
 .tiles span.RED { background:#c62828; }.tiles span.YELLOW { background:#e2af00; }.tiles span.NEUTRAL { background:#001a82; }
 .login { max-width:28rem; display:grid; gap:1rem; }
 .beamer { min-height:100vh; box-sizing:border-box; overflow:hidden; padding:2.5vw; color:#fff; background:radial-gradient(circle at top,#10256e,#00113f 70%); display:grid; grid-template-rows:auto auto 1fr auto; gap:2vh; }
+lingo-root:has(.beamer)>header { display:none; } lingo-root:has(.beamer)>main { margin:0; max-width:none; padding:0; }
 .beamer-title { display:flex; align-items:center; justify-content:space-between; gap:1rem; color:#f5d477; text-transform:uppercase; letter-spacing:.08em; }
 .beamer-title h1 { margin:0; color:#fff; font-size:clamp(2rem,4vw,4.5rem); text-align:center; }
 .scoreboard { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5vw; }

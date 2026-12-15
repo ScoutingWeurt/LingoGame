@@ -4,9 +4,9 @@ test.describe("publiek beamerscherm", () => {
   test("is publiek toegankelijk en toont permanent scoreboard", async ({ page }) => {
     await page.goto("/beamer");
     await expect(page.getByRole("heading", { name: "Kerstballen Lingo", exact: true })).toBeVisible();
-    await expect(page.getByText("Rood")).toBeVisible();
-    await expect(page.getByText("Groen")).toBeVisible();
-    await expect(page.getByText("Goud")).toBeVisible();
+    await expect(page.getByText("Rood", { exact: true })).toBeVisible();
+    await expect(page.getByText("Groen", { exact: true })).toBeVisible();
+    await expect(page.getByText("Goud", { exact: true })).toBeVisible();
     await expect(page.locator(".beamer")).toBeVisible();
     await expect(page.getByText(/Pincode/)).toHaveCount(0);
   });
