@@ -11,6 +11,7 @@ const team = z.number().int().min(0).max(2);
 const simple = z.enum(["advance", "pause", "resume", "stop", "expire", "undo"]);
 export const action = z.union([
 	z.strictObject({ type: simple }),
+	z.strictObject({ type: z.literal("reset"), confirm: z.literal(true) }),
 	z.strictObject({
 		type: z.literal("start"),
 		seconds: z.union([z.literal(30), z.literal(60)]).optional(),
@@ -99,6 +100,9 @@ export function initial(c: Config) {
 		arrangement: "",
 		excluded: [] as number[],
 		solved: false,
+		bigWinner: null as number | null,
+		resultPoints: 0,
+		tieRound: 0,
 		bag: { ...c.inventory } as Record<"red" | "green" | "gold", number>,
 		draws: 0,
 		history: [] as {
@@ -106,6 +110,7 @@ export function initial(c: Config) {
 			slot: number;
 			team: number;
 			color: string;
+			effect: string;
 		}[],
 		tied: [] as number[],
 		tieSlot: 0,
@@ -164,10 +169,12 @@ export function transition(
 		s.usedSteals = [];
 		s.successful = null;
 		s.draws = 0;
+		s.resultPoints = 0;
 	}
 	function round() {
 		s.slot = 0;
 		s.solved = false;
+		s.bigWinner = null;
 		s.excluded = [];
 		s.bag = { ...c.inventory };
 		s.arrangement = layouts[s.round];
@@ -187,6 +194,7 @@ export function transition(
 			s.phase = "GAME_FINISHED";
 			return;
 		}
+		s.tieRound++;
 		s.tied = teams;
 		s.tieSlot = 0;
 		s.tieScores = [0, 0, 0];
@@ -291,6 +299,7 @@ export function transition(
 			if (a.correct) {
 				award(s.buzz, c.bigPoints, "big");
 				s.solved = true;
+				s.bigWinner = s.buzz;
 				s.phase = "BIG_WORD_RESULT";
 				halt();
 			} else {
@@ -329,6 +338,7 @@ export function transition(
 			if (word === answer) {
 				const t = s.buzz ?? s.active;
 				s.successful = t;
+				s.resultPoints = steal ? c.stealPoints : c.points[s.guesses.length - 1];
 				if (tie) s.tieScores[t] = c.points[s.guesses.length - 1];
 				else
 					award(
@@ -356,6 +366,14 @@ export function transition(
 				slot: s.slot,
 				team: s.successful,
 				color: a.color,
+				effect:
+					a.color === "red"
+						? "stop"
+						: a.color === "gold"
+							? "none"
+							: s.arrangement === big
+								? "already_aligned"
+								: "letters_corrected",
 			});
 			s.draws++;
 			if (a.color === "green") {

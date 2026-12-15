@@ -17,7 +17,10 @@ export const command = z.strictObject({
 	revision: z.number().int().nonnegative(),
 	action,
 });
-const event = command.extend({ at: z.number().int().nonnegative() });
+const event = command.extend({
+	at: z.number().int().nonnegative(),
+	resetLayouts: z.array(z.string()).length(3).optional(),
+});
 type Entry = z.infer<typeof event>;
 const journal = z.strictObject({
 	version: z.literal(1),
@@ -30,6 +33,7 @@ export class Store {
 	private past: { state: State; at: number }[] = [];
 	private events: Entry[] = [];
 	private layouts: string[] = [];
+	private originalLayouts: string[] = [];
 	private chain = Promise.resolve();
 	onUpdate = () => {};
 	private constructor(
@@ -55,6 +59,7 @@ export class Store {
 		} catch (e) {
 			if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
 			store.layouts = c.rounds.map((r) => shuffle(r.big));
+			store.originalLayouts = store.layouts;
 			await store.save([]);
 			return store;
 		}
@@ -62,11 +67,9 @@ export class Store {
 		if (data.config !== store.fingerprint)
 			throw Error("Game configuration changed");
 		store.layouts = data.layouts;
-		data.layouts.forEach((v, i) => {
-			const w = c.rounds[i].big;
-			if (v === w || [...v].sort().join("") !== [...w].sort().join(""))
-				throw Error("Invalid anagram");
-		});
+		store.originalLayouts = data.layouts;
+		store.validateLayouts(data.layouts);
+
 		for (const entry of data.events) {
 			if (
 				store.events.some((e) => e.id === entry.id) ||
@@ -79,7 +82,20 @@ export class Store {
 		await store.tick();
 		return store;
 	}
+	private validateLayouts(layouts: string[]) {
+		layouts.forEach((v, i) => {
+			const w = this.config.rounds[i].big;
+			if (v === w || [...v].sort().join("") !== [...w].sort().join(""))
+				throw Error("Invalid anagram");
+		});
+	}
 	private apply(e: Entry) {
+		if (e.action.type === "reset") {
+			if (!e.resetLayouts) throw Error("Missing reset permutations");
+			this.validateLayouts(e.resetLayouts);
+			return initial(this.config);
+		}
+		if (e.resetLayouts) throw Error("Unexpected reset permutations");
 		if (e.action.type === "undo") {
 			const previous = this.past.at(-1);
 			if (!previous) throw new RuleError("Nothing to undo");
@@ -99,7 +115,7 @@ export class Store {
 			JSON.stringify({
 				version: 1,
 				config: this.fingerprint,
-				layouts: this.layouts,
+				layouts: this.originalLayouts,
 				events,
 			}),
 			{ mode: 0o600, flush: true },
@@ -107,7 +123,10 @@ export class Store {
 		await rename(tmp, this.path);
 	}
 	private commit(e: Entry, next: State) {
-		if (e.action.type === "undo") this.past.pop();
+		if (e.resetLayouts) {
+			this.layouts = e.resetLayouts;
+			this.past = [];
+		} else if (e.action.type === "undo") this.past.pop();
 		else this.past.push({ state: this.state, at: e.at });
 		this.events.push(e);
 		this.state = next;
@@ -154,13 +173,31 @@ export class Store {
 			}
 			if (cmd.revision !== this.revision || cmd.action.type === "expire")
 				throw new RuleError("Stale revision or reserved command");
-			await this.append({ ...cmd, at: now });
+			await this.append({
+				...cmd,
+				at: now,
+				...(cmd.action.type === "reset"
+					? { resetLayouts: this.config.rounds.map((r) => shuffle(r.big)) }
+					: {}),
+			});
 			return this.privateView();
 		});
 	}
 	publicView() {
 		const s = this.state;
-		const big = s.phase.startsWith("BIG_WORD");
+		const now = this.clock();
+		const big =
+			s.phase === "BIG_WORD_ANSWERING" ||
+			(s.phase === "BIG_WORD_PLAYING" &&
+				(s.deadline === null || s.deadline > now));
+		const drawHistory = s.history
+			.filter((d) => d.round === s.round && d.slot === s.slot)
+			.map(({ color, effect, team }) => ({ color, effect, team }));
+		const teams = this.config.teams.map((_, i) => i);
+		const eligible =
+			s.phase === "WORD_STEAL"
+				? teams.filter((t) => t !== s.active && !s.usedSteals.includes(t))
+				: teams.filter((t) => !s.excluded.includes(t));
 		const normal =
 			s.phase.startsWith("WORD_") || s.phase.startsWith("TIEBREAK");
 		return {
@@ -171,6 +208,49 @@ export class Store {
 			teams: this.config.teams.map((t, i) => ({ ...t, score: s.scores[i] })),
 			active: s.active,
 			winner: s.winner,
+			buzzerTeam: s.buzz,
+			successfulTeam: s.successful,
+			...(s.phase.endsWith("_RESULT") && s.phase !== "ROUND_RESULT"
+				? {
+						pointsAwarded:
+							s.phase === "BIG_WORD_RESULT"
+								? s.solved
+									? this.config.bigPoints
+									: 0
+								: s.resultPoints,
+					}
+				: {}),
+			...(s.phase.startsWith("BIG_WORD")
+				? {
+						bigSolved: s.solved,
+						bigWinner: s.bigWinner,
+						excludedTeams: s.excluded,
+					}
+				: {}),
+			...(s.phase === "BIG_WORD_RESULT" && s.solved
+				? { answer: this.config.rounds[s.round].big }
+				: {}),
+			...(s.phase === "WORD_STEAL" || s.phase.startsWith("BIG_WORD")
+				? { eligibleTeams: eligible }
+				: {}),
+			...(s.phase === "BALL_DRAW" ||
+			(drawHistory.length &&
+				(s.phase === "ROUND_RESULT" || s.phase.startsWith("BIG_WORD")))
+				? {
+						drawHistory,
+						latestDraw: drawHistory.at(-1) ?? null,
+						remainingDraws:
+							s.phase === "BALL_DRAW" ? this.config.maxDraws - s.draws : 0,
+					}
+				: {}),
+			timerStatus:
+				s.deadline !== null
+					? s.deadline > now
+						? "running"
+						: "expired"
+					: s.remaining > 0
+						? "paused"
+						: "stopped",
 			deadline: s.deadline,
 			remainingMs:
 				s.deadline === null
@@ -192,7 +272,13 @@ export class Store {
 					}
 				: {}),
 			...(s.phase.startsWith("TIEBREAK")
-				? { participants: s.tied, tieScores: s.tieScores, shortage: s.shortage }
+				? {
+						tieRound: s.tieRound,
+						participantNumber: s.tieSlot + 1,
+						participants: s.tied,
+						tieScores: s.tieScores,
+						shortage: s.shortage,
+					}
 				: {}),
 		};
 	}

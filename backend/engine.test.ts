@@ -205,7 +205,8 @@ test("insufficient reserves require explicit resolution by a tied leader", () =>
 test("broadcast projection hides future answers, layouts and controller history", async () => {
 	const dir = await mkdtemp(join(tmpdir(), "lingo-view-"));
 	try {
-		const store = await Store.open(c, dir, () => 100);
+		let now = 100;
+		const store = await Store.open(c, dir, () => now);
 		const views: ReturnType<Store["publicView"]>[] = [];
 		store.onUpdate = () => views.push(store.publicView());
 		const send = (action: Action) =>
@@ -225,7 +226,83 @@ test("broadcast projection hides future answers, layouts and controller history"
 		await send({ type: "advance" });
 		expect(store.publicView().answer).toBe("ZARO");
 		await send({ type: "advance" });
+		expect(store.publicView()).not.toHaveProperty("anagram");
+		await send({ type: "start" });
 		expect(store.publicView().anagram).toHaveLength(12);
+		await send({ type: "buzz", team: 1 });
+		expect(store.publicView()).toMatchObject({
+			buzzerTeam: 1,
+			timerStatus: "paused",
+		});
+		expect(store.publicView().anagram).toHaveLength(12);
+		await send({ type: "assess", correct: false });
+		expect(store.publicView().excludedTeams).toEqual([1]);
+		now += 30000;
+		expect(store.publicView()).not.toHaveProperty("anagram");
+		await store.tick();
+		expect(store.publicView().phase).toBe("BIG_WORD_RESULT");
+		expect(store.publicView()).not.toHaveProperty("anagram");
+		expect(store.publicView()).not.toHaveProperty("answer");
+		await send({ type: "advance" });
+		await send({ type: "start" });
+		await send({ type: "stop" });
+		await send({ type: "advance" });
+		await send({ type: "advance" });
+		await send({ type: "start" });
+		await send({ type: "buzz", team: 2 });
+		await send({ type: "assess", correct: true });
+		expect(store.publicView()).toMatchObject({
+			answer: c.rounds[0].big,
+			bigWinner: 2,
+			pointsAwarded: 10,
+		});
+		expect(store.publicView()).not.toHaveProperty("anagram");
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+test("confirmed reset is durable, idempotent and isolates undo history", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "lingo-reset-"));
+	try {
+		let store = await Store.open(c, dir, () => 100);
+		const send = (action: Action) =>
+			store.execute({ id: randomUUID(), revision: store.revision, action });
+		await send({ type: "advance" });
+		await send({ type: "start" });
+		await send({ type: "guess", word: "ZARO" });
+		expect(store.publicView()).toMatchObject({
+			successfulTeam: 0,
+			pointsAwarded: 5,
+		});
+		await send({ type: "advance" });
+		await send({ type: "draw", color: "green" });
+		await send({ type: "draw", color: "red" });
+		expect(store.publicView()).toMatchObject({
+			phase: "BIG_WORD_READY",
+			latestDraw: { color: "red", effect: "stop" },
+			remainingDraws: 0,
+		});
+		await send({ type: "start" });
+		const cmd = {
+			id: randomUUID(),
+			revision: store.revision,
+			action: { type: "reset", confirm: true },
+		};
+		await expect(
+			store.execute({ ...cmd, action: { type: "reset" } }),
+		).rejects.toThrow();
+		await store.execute(cmd);
+		expect(store.state).toEqual(initial(c));
+		store = await Store.open(c, dir, () => 100);
+		await store.execute(cmd);
+		expect(store.revision).toBe(cmd.revision + 1);
+		await expect(send({ type: "undo" })).rejects.toThrow();
+		await send({ type: "advance" });
+		const layout = store.state.arrangement;
+		store = await Store.open(c, dir, () => 100);
+		expect(store.state.arrangement).toBe(layout);
+		expect(store.publicView()).not.toHaveProperty("anagram");
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
