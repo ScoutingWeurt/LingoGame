@@ -17,3 +17,21 @@ remaining failure is the browser click on `Start woord`: the backend accepts
 the equivalent authenticated command through its API, but the rendered
 presenter remains in `WORD_READY`. This is an outstanding frontend command
 synchronization defect, not a passing validation result.
+
+## Current functional correction
+
+The failing browser environment is plain HTTP (`http://frontend:8080`). The
+presenter previously called `crypto.randomUUID()` directly for command IDs;
+the instrumented run identified this as the browser-side failure point when
+the API command was attempted. Command IDs now use a UUID v4 helper backed by
+`crypto.getRandomValues`, with no `Math.random()` fallback.
+
+The Angular service now keeps public and authenticated snapshots separate,
+uses public Socket.IO messages only as refresh triggers, guards refreshes and
+command responses by revision/request epoch, blocks duplicate commands while
+pending, refreshes after reconnect/success, and clears private state on logout
+or session expiry. The presenter also has a server-deadline-based visual
+countdown and active-team highlighting by team index.
+
+The full-game simulation and remaining authentication/gameplay scenarios are
+still outstanding and are not claimed as passed.
