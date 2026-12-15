@@ -50,6 +50,16 @@ test.describe("presenter interface", () => {
     await expect(page.locator(".feedback-tile")).toHaveCount(4);
     await expect(page.locator(".feedback-tile.RED")).toHaveCount(2);
     await expect(page.locator(".feedback-tile.YELLOW")).toHaveCount(1);
+    const yellow = page.locator(".feedback-tile.YELLOW");
+    const yellowGeometry = await yellow.evaluate((tile) => {
+      const tileRect = tile.getBoundingClientRect();
+      const markerRect = tile.querySelector<HTMLElement>(".tile-marker")!.getBoundingClientRect();
+      const letterRect = tile.querySelector<HTMLElement>(".tile-letter")!.getBoundingClientRect();
+      return { tile: tileRect.toJSON(), marker: markerRect.toJSON(), letter: letterRect.toJSON() };
+    });
+    expect(yellowGeometry.marker.width / yellowGeometry.tile.width).toBeGreaterThan(.8);
+    expect(yellowGeometry.letter.left).toBeGreaterThanOrEqual(yellowGeometry.tile.left);
+    expect(yellowGeometry.letter.right).toBeLessThanOrEqual(yellowGeometry.tile.right);
   });
 
   test("keeps the mobile presenter within the viewport", async ({ browser }) => {

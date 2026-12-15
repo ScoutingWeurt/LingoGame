@@ -32,12 +32,13 @@ h1 { font-size: clamp(2rem, 7vw, 5rem); font-weight: 700; margin-bottom: 2rem; }
 .panel .timer { color:#001a82; font-size:1.4rem; }
 .panel .tiles { display:grid; gap:.45rem; }
 .panel .tiles > div { display:flex; gap:.25rem; }
-.feedback-tile { position:relative; display:grid; place-items:center; width:2.6rem; height:2.6rem; border-radius:.35rem; background:#001a82; color:#fff; font-weight:800; line-height:1; }
+.feedback-tile { position:relative; display:grid; place-items:center; width:2.6rem; height:2.6rem; border-radius:.35rem; background:#001a82; color:#fff; font-size:1.55rem; font-weight:800; line-height:1; }
 .feedback-tile.RED,.feedback-tile.HINT { background:#c62828; }
 .feedback-tile.YELLOW { background:#001a82; }
-.feedback-tile .tile-marker,.grid-cell .tile-marker,.anagram-tile .tile-marker { display:none; position:absolute; z-index:0; top:50%; left:50%; transform:translate(-50%,-50%); width:44%; aspect-ratio:1; border-radius:50%; background:#f5d477; }
+.feedback-tile .tile-marker,.grid-cell .tile-marker,.anagram-tile .tile-marker { display:none; position:absolute; z-index:0; top:50%; left:50%; transform:translate(-50%,-50%); width:85%; aspect-ratio:1; border-radius:50%; background:#f5d477; }
 .feedback-tile.YELLOW .tile-marker,.grid-cell.YELLOW .tile-marker,.anagram-tile.YELLOW .tile-marker { display:block; }
 .tile-letter { position:relative; z-index:1; line-height:1; }
+.feedback-tile.YELLOW .tile-letter,.grid-cell.YELLOW .tile-letter,.anagram-tile.YELLOW .tile-letter { color:#001a82; }
 
 /* The projector is a separate application shell: no inherited max-width, margin or page scroll. */
 lingo-root:has(.beamer) { height: 100dvh; overflow: hidden; }
@@ -57,10 +58,10 @@ app-beamer { display:block; width:100%; height:100%; }
 .message h2,.result h2,.word h2,.big-word h2 { font-size:clamp(1.5rem,3.2vw,3.5rem); line-height:1; margin:.25rem; }.message p,.result p { font-size:clamp(1rem,2vw,2rem); margin:.25rem; }.timer { color:#001a82; font-size:clamp(1.8rem,4vw,4.5rem); line-height:1; font-weight:800; margin:.2rem; }
 .grid { display:grid; gap:clamp(.45rem,1vh,.8rem); width:max-content; max-width:90vw; }
 .grid-row { display:grid; grid-template-columns:repeat(var(--columns),auto); gap:clamp(.18rem,.55vw,.5rem); }
-.grid-cell { position:relative; display:grid; place-items:center; width:min(7vw,7vh,6.6rem); height:min(7vw,7vh,6.6rem); max-width:100%; aspect-ratio:1; background:#001a82; color:#fff; border-radius:.35rem; font-size:clamp(1.4rem,4vw,4rem); font-weight:800; line-height:1; }
+.grid-cell { position:relative; display:grid; place-items:center; width:min(7vw,7vh,6.6rem); height:min(7vw,7vh,6.6rem); max-width:100%; aspect-ratio:1; background:#001a82; color:#fff; border-radius:.35rem; font-size:clamp(1rem,min(4vw,4vh),4rem); font-weight:800; line-height:1; }
 .grid-cell.RED,.grid-cell.HINT { background:#c62828; }.grid-cell.YELLOW { background:#001a82; }.grid-cell.EMPTY { background:#001a82; }.grid-cell.EMPTY .tile-letter { visibility:hidden; }
 .anagram { display:flex; flex-wrap:wrap; justify-content:center; align-content:center; gap:clamp(.18rem,.45vw,.45rem); max-width:min(92vw,100rem); }
-.anagram-tile { position:relative; display:grid; place-items:center; width:clamp(1.55rem,4.3vw,4.6rem); height:clamp(2.1rem,7vw,6rem); border-radius:.35rem; color:#fff; background:#001a82; font-size:clamp(1.2rem,4vw,4rem); font-weight:800; line-height:1; }.anagram-tile.RED,.anagram-tile.HINT { background:#c62828; }.anagram-tile.YELLOW { background:#001a82; }
+.anagram-tile { position:relative; display:grid; place-items:center; width:clamp(1.55rem,4.3vw,4.6rem); height:clamp(2.1rem,7vw,6rem); border-radius:.35rem; color:#fff; background:#001a82; font-size:clamp(1rem,min(3vw,5vh),4rem); font-weight:800; line-height:1; }.anagram-tile.RED,.anagram-tile.HINT { background:#c62828; }.anagram-tile.YELLOW { background:#001a82; }
 .ball { font-size:clamp(5rem,18vw,14rem); line-height:1; text-shadow:0 .2rem .5rem #000; }.ball.green { color:#19a34a; }.ball.red { color:#d12d2d; }.ball.gold { color:#f5d477; }
 .beamer .timer { color:#f5d477; }.beamer footer { font-size:clamp(.65rem,1vw,.9rem); text-align:center; color:#d5dcf4; }.beamer .offline { color:#f5d477; }.beamer .fullscreen { position:absolute; z-index:2; top:.4rem; right:.4rem; width:auto; opacity:.5; min-height:2rem; }
 @media (max-width: 700px) { .beamer-title { grid-template-columns:1fr auto; }.beamer-title span:first-child { display:none; }.beamer-title h1 { text-align:left; }.beamer-title span:last-child { font-size:.65rem; }.scoreboard article { padding:.35rem .5rem; }.scoreboard b { font-size:.85rem; }.scoreboard strong { font-size:1.8rem; } }

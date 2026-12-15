@@ -59,6 +59,28 @@ test.describe("publiek beamerscherm", () => {
     await expect(guessedRow.locator(".RED")).toHaveCount(2);
     await expect(guessedRow.locator(".NEUTRAL")).toHaveCount(1);
     await expect(guessedRow.locator(".YELLOW")).toHaveCount(1);
+    const tileGeometry = await guessedRow.locator(".grid-cell").evaluateAll((tiles) => tiles.map((tile) => {
+      const tileRect = tile.getBoundingClientRect();
+      const letterRect = tile.querySelector<HTMLElement>(".tile-letter")!.getBoundingClientRect();
+      const marker = tile.querySelector<HTMLElement>(".tile-marker");
+      const markerRect = marker?.getBoundingClientRect();
+      return {
+        tile: tileRect.toJSON(),
+        letter: letterRect.toJSON(),
+        marker: markerRect?.toJSON(),
+      };
+    }));
+    for (const geometry of tileGeometry) {
+      expect(geometry.letter.left).toBeGreaterThanOrEqual(geometry.tile.left);
+      expect(geometry.letter.right).toBeLessThanOrEqual(geometry.tile.right);
+      expect(geometry.letter.top).toBeGreaterThanOrEqual(geometry.tile.top);
+      expect(geometry.letter.bottom).toBeLessThanOrEqual(geometry.tile.bottom);
+    }
+    const yellowGeometry = tileGeometry[3];
+    expect(yellowGeometry.marker).toBeDefined();
+    expect(Math.abs((yellowGeometry.marker!.left + yellowGeometry.marker!.width / 2) - (yellowGeometry.tile.left + yellowGeometry.tile.width / 2))).toBeLessThan(1);
+    expect(Math.abs((yellowGeometry.marker!.top + yellowGeometry.marker!.height / 2) - (yellowGeometry.tile.top + yellowGeometry.tile.height / 2))).toBeLessThan(1);
+    expect(yellowGeometry.marker!.width / yellowGeometry.tile.width).toBeGreaterThan(.8);
     await expect(beamer.getByRole("button", { name: "Volledig scherm" })).toBeVisible();
     await beamer.screenshot({ path: "test-results/beamer-normal-1366.png" });
     await beamer.close();
