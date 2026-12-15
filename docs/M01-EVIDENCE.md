@@ -1,5 +1,7 @@
 # M01 validation — 2026-12-14
 
+> Historical milestone evidence. Statements about pending work describe that milestone at the time of testing; see [M05 release validation](M05-EVIDENCE.md) and the [current release checklist](release-checklist.md) for subsequent results.
+
 Local Docker Desktop 4.100.1, Engine 29.9.3, Compose 5.7.1. Initialized the private game config from the example. No production deployment or registry publication.
 
 | Check | Observed result |
