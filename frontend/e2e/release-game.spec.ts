@@ -120,7 +120,7 @@ test("complete presenter-driven three-round game with public beamer", async ({ b
   await expect(beamer.locator(".anagram")).toHaveCount(0);
   const firstBig = await controller(presenter);
   await startBig(presenter, 30);
-  await expect(beamer.locator(".anagram span")).toHaveCount(firstBig.bigAnswer!.length);
+  await expect(beamer.locator(".anagram-tile")).toHaveCount(firstBig.bigAnswer!.length);
   await presenter.getByRole("button", { name: "Stoppen" }).click();
   await waitPhase(presenter, "BIG_WORD_RESULT");
   await presenter.getByRole("button", { name: "Volgende" }).click();
@@ -138,7 +138,7 @@ test("complete presenter-driven three-round game with public beamer", async ({ b
   await draw(presenter, "Rood");
   const secondBig = await controller(presenter);
   await startBig(presenter, 60);
-  await expect(beamer.locator(".anagram span")).toHaveCount(secondBig.bigAnswer!.length);
+  await expect(beamer.locator(".anagram-tile")).toHaveCount(secondBig.bigAnswer!.length);
   await buzzAndAssess(presenter, "Rood", false);
   await expect(beamer.getByText(/Rood/)).toBeVisible();
   await finishBig(presenter, "Goud");
