@@ -25,8 +25,8 @@ Dit document is leidend boven eerdere ontwerpen.
 ## Eindstand
 - Bij gelijke hoogste score krijgt ieder betrokken team een eigen extra normaal Lingo-woord als beslissingsronde.
 
-## Technische defaults (voorstellen, geen aanvullende bevestigde spelregels)
+## Geïmplementeerde technische defaults (geen aanvullende bevestigde spelregels)
 - Overname en beantwoording na drukknop: leiding kan expliciet afronden; geen onbevestigde antwoordtimer hardcoderen.
 - Als alle anagramletters al goed staan maar het woord nog niet is geraden, registreer groene bal zonder verdere letterwijziging; geen automatische score.
-- Beslissingsronde: gelijkwaardige reservewoorden van dezelfde lengte, gelijke normale tijd/pogingen, vergelijk behaalde rondepunten afzonderlijk; bij opnieuw gelijkspel herhaal voor de gelijkstaande koplopers. Geen grabbelballen of groot Lingo in beslissingsronde. Houd deze keuzes configureerbaar of expliciet gedocumenteerd.
-- Definitieve woorden en reservewoorden worden later ingevuld; gebruik fictieve testconfiguratie.
+- Beslissingsronde: gelijkwaardige reservewoorden van dezelfde lengte, gelijke normale tijd/pogingen, vergelijk behaalde rondepunten afzonderlijk; bij opnieuw gelijkspel herhaal voor de gelijkstaande koplopers. Geen grabbelballen of groot Lingo in beslissingsronde. Bij onvoldoende reservewoorden kiest de leiding expliciet een winnaar uit de gelijkstaande koplopers; er start geen onvolledige beslissingsronde.
+- Definitieve woorden en reservewoorden worden privé geconfigureerd; de repository bevat uitsluitend fictieve testwoorden.
