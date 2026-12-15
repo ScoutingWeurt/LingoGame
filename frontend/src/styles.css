@@ -36,8 +36,8 @@ app-beamer { display:block; width:100%; height:100%; }
 .stage { display:grid; place-items:center; min-height:0; overflow:hidden; text-align:center; }
 .stage > * { width:100%; height:100%; max-width:100%; max-height:100%; overflow:hidden; display:grid; place-content:center; }
 .message h2,.result h2,.word h2,.big-word h2 { font-size:clamp(1.5rem,3.2vw,3.5rem); line-height:1; margin:.25rem; }.message p,.result p { font-size:clamp(1rem,2vw,2rem); margin:.25rem; }.timer { color:#f5d477; font-size:clamp(1.8rem,4vw,4.5rem); line-height:1; font-weight:800; margin:.2rem; }
-.grid { display:grid; gap:clamp(.18rem,.55vw,.5rem); width:min(80vw,70rem); }
-.grid-row { display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); gap:inherit; }
+.grid { display:grid; gap:clamp(.45rem,1vh,.8rem); width:max-content; max-width:90vw; }
+.grid-row { display:grid; grid-template-columns:repeat(var(--columns),auto); gap:clamp(.18rem,.55vw,.5rem); }
 .grid-cell { display:grid; place-items:center; width:min(7vw,7vh,6.6rem); height:min(7vw,7vh,6.6rem); max-width:100%; aspect-ratio:1; background:#001a82; color:#fff; border-radius:.35rem; font-size:clamp(1.4rem,4vw,4rem); font-weight:800; }
 .grid-cell.RED { background:#c62828; }.grid-cell.YELLOW { background:#001a82; position:relative; }.grid-cell.YELLOW::after { content:""; width:42%; aspect-ratio:1; border-radius:50%; background:#f5d477; }.grid-cell.EMPTY { background:#001a82; }
 .anagram { display:flex; flex-wrap:wrap; justify-content:center; align-content:center; gap:clamp(.18rem,.45vw,.45rem); max-width:min(92vw,100rem); }

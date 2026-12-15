@@ -49,6 +49,16 @@ test.describe("publiek beamerscherm", () => {
     await beamer.goto("/beamer");
     await expect(beamer.locator(".grid-row")).toHaveCount(5);
     await expect(beamer.locator(".grid-cell")).toHaveCount(20);
+    await page.getByLabel("Antwoord").fill("ZAAR");
+    const submit = page.getByRole("button", { name: "Antwoord indienen" });
+    await expect(submit).toBeEnabled();
+    await submit.click();
+    const guessedRow = beamer.locator(".grid-row").first();
+    await expect(guessedRow.locator(".grid-cell")).toHaveCount(4);
+    await expect(guessedRow.locator(".grid-cell")).toHaveText(["Z", "A", "A", "R"]);
+    await expect(guessedRow.locator(".RED")).toHaveCount(2);
+    await expect(guessedRow.locator(".NEUTRAL")).toHaveCount(1);
+    await expect(guessedRow.locator(".YELLOW")).toHaveCount(1);
     await expect(beamer.getByRole("button", { name: "Volledig scherm" })).toBeVisible();
     await beamer.screenshot({ path: "test-results/beamer-normal-1366.png" });
     await beamer.close();
