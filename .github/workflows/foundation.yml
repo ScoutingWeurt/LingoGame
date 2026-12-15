@@ -22,6 +22,7 @@ jobs:
           echo "PRESENTER_PIN=$test_pin" >> "$GITHUB_ENV"
           echo "SESSION_SECRET=$test_secret" >> "$GITHUB_ENV"
           echo "COOKIE_SECURE=false" >> "$GITHUB_ENV"
+          echo "AUTH_RATE_LIMIT_WINDOW_MS=1000" >> "$GITHUB_ENV"
       - run: |
           docker compose config -q
           docker compose -f compose.yaml -f compose.dev.yaml config -q

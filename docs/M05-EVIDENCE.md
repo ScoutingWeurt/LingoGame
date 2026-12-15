@@ -1,0 +1,79 @@
+# M05 release validation evidence
+
+## Branch and scope
+
+`feature/m05-release` was created directly from `origin/main` after PR #9 was
+merged (`aa69712`). No old M04 commits were used as branch ancestry.
+
+## Fresh validation run
+
+The stack was started as isolated Compose project `m05full` with the fictional
+schema-v2 configuration, an isolated PIN, an ephemeral session secret and
+`COOKIE_SECURE=false` for HTTP-only test traffic. Both containers built and
+became healthy; the backend remained unpublished and both runtime users were
+non-root.
+
+Commands executed:
+
+```text
+docker compose -p m05full up -d --build --wait
+docker compose config -q
+docker compose -f compose.yaml -f compose.dev.yaml config -q
+backend: npm ci && npm run lint && npm run typecheck && npm test && npm run validate-config
+frontend: npm ci && npm run lint && npm run typecheck && npm test && npm run build
+Playwright v1.66.0 container: npx playwright test e2e
+```
+
+Results:
+
+- Backend Vitest: **15 passed, 0 failed** (2 files).
+- Frontend Vitest: **1 passed, 0 failed** (1 file).
+- Playwright: **17 discovered, 17 passed, 0 failed, 0 skipped**.
+  - 1 authentication regression test
+  - 3 beamer tests
+  - 1 presenter/beamer realtime integration test
+  - 5 foundation tests
+  - 4 presenter tests
+  - 1 refresh/recovery test
+  - 1 complete three-round game
+  - 1 repeated tiebreaker and reserve-shortage resolution
+- Backend/frontend lint, type checking and production builds passed. Frontend
+  Biome reports 9 non-blocking existing warnings and no errors.
+- Production and development Compose configuration validation passed.
+- Backend restart orchestration passed: a paused timer and private state were
+  recovered after restart; the presenter session was intentionally invalidated
+  and required login again.
+- Screenshots were captured by the beamer and presenter Playwright tests under
+  `frontend/test-results/` (lobby, 1920×1080, 1280×720 and mobile coverage).
+
+## Release-gate coverage
+
+The complete browser game covers all three rounds, all nine normal words,
+rotating teams, incorrect and correct guesses, scoring, timer pause/resume,
+successful and unsuccessful stealing, green/red/gold draws, two-draw limits,
+30/60-second Big Lingo, exclusion, round transitions, final standings and
+winner selection. The separate tiebreaker scenario covers tied participants,
+two reserve-word cycles, separate tiebreak scores, unchanged regular scores,
+and explicit shortage resolution.
+
+Authentication coverage includes invalid/valid PINs, five-attempt limiting and
+expiration, session restoration, logout invalidation, CSRF failures, anonymous
+controller/command/reset denial, bearer-token rejection, cookie attributes and
+public/private information boundaries.
+
+## Configuration and security
+
+`backend/src/validate-config.ts` validates schema-v2 structure, word lengths,
+reserve lengths/uniqueness, duplicate answers, teams/colors, scoring and ball
+inventory. Production uses a 15-minute rate-limit window and secure cookies by
+default. CI overrides only the rate-limit duration and `COOKIE_SECURE` for its
+isolated HTTP environment; production validation is unchanged.
+
+## Remaining manual gates
+
+Automated software cannot verify the real projector viewing distance, physical
+buzzer wiring or physical ball inventory. A practical rehearsal using
+[docs/rehearsal-checklist.md](./rehearsal-checklist.md), final private event
+configuration validation, HTTPS reverse-proxy verification and operator signoff
+remain mandatory before tagging or deploying v1.0.0. No release tag, image
+publication or production deployment was performed.

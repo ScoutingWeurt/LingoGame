@@ -6,6 +6,7 @@ export const environment = z.object({
 	PRESENTER_PIN: z.string().regex(/^\d{4,12}$/).optional(),
 	SESSION_SECRET: z.string().min(32).optional(),
 	COOKIE_SECURE: z.enum(["true", "false"]).default("false").transform(v => v === "true"),
+  AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(86_400_000).default(900_000),
 });
 
 const word = z.string().regex(/^[A-Z]+$/);

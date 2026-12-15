@@ -35,7 +35,7 @@ function protectedRequest(req: RequestLike) {
 @Controller("auth") class AuthApi {
  @Post("login") login(@Req() req: RequestLike,@Body() body:{pin?:string},@Res({passthrough:true}) res:ResponseLike) {
   const ip=req.ip||"unknown",now=Date.now(),limit=attempts.get(ip); if(limit&&limit.reset>now&&limit.count>=5) throw new HttpException("Too many attempts",HttpStatus.TOO_MANY_REQUESTS);
-  if(!settings.PRESENTER_PIN||!settings.SESSION_SECRET||body.pin!==settings.PRESENTER_PIN){attempts.set(ip,limit&&limit.reset>now?{count:limit.count+1,reset:limit.reset}:{count:1,reset:now+900000});throw new UnauthorizedException();}
+  if(!settings.PRESENTER_PIN||!settings.SESSION_SECRET||body.pin!==settings.PRESENTER_PIN){attempts.set(ip,limit&&limit.reset>now?{count:limit.count+1,reset:limit.reset}:{count:1,reset:now+settings.AUTH_RATE_LIMIT_WINDOW_MS});throw new UnauthorizedException();}
   attempts.delete(ip);const id=randomBytes(32).toString("base64url"),csrf=randomBytes(24).toString("base64url");sessions.set(id,{csrf,expires:now+sessionTtl});
   res.cookie("lingo_session",id,{httpOnly:true,secure:settings.COOKIE_SECURE,sameSite:"strict",maxAge:sessionTtl,path:"/"});res.cookie("lingo_csrf",csrf,{httpOnly:false,secure:settings.COOKIE_SECURE,sameSite:"strict",maxAge:sessionTtl,path:"/"});return {authenticated:true,expires:now+sessionTtl,csrf};
  }
