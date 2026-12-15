@@ -8,6 +8,12 @@ merged (`aa69712`). No old M04 commits were used as branch ancestry.
 Release implementation commit: `0be3d61`.
 Final correction commit: `d2e3a04`.
 
+CI orchestration correction: the regular browser suite now excludes the
+recovery and secure-cookie tests; recovery runs separately with a 120-second
+ready-marker bound and an explicit restart-complete handshake; secure cookies
+run against a separate `COOKIE_SECURE=true` Compose stack. Diagnostics are
+printed on failure and uploaded as workflow artifacts.
+
 ## Fresh validation run
 
 The final stack was started as fresh isolated Compose project `m05final` with the fictional

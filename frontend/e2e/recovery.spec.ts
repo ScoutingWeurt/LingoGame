@@ -1,4 +1,4 @@
-import { writeFileSync, unlinkSync } from "node:fs";
+import { existsSync, writeFileSync, unlinkSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const pin = process.env.PRESENTER_PIN ?? "1234";
@@ -19,7 +19,11 @@ test("presenter refresh preserves a paused timer and private state", async ({ pa
   const before = (await (await page.request.get("/api/game/controller")).json()) as { revision: number; currentAnswer: string; state: { phase: string; remaining: number } };
   writeFileSync("/work/recovery-ready", "restart-check\n");
   try {
-    await page.waitForTimeout(process.env.RECOVERY_ORCHESTRATED === "true" ? 15_000 : 3_000);
+    if (process.env.RECOVERY_ORCHESTRATED === "true") {
+      await expect.poll(() => existsSync("/work/recovery-restarted"), { timeout: 120_000 }).toBe(true);
+    } else {
+      await page.waitForTimeout(3_000);
+    }
     await page.reload();
     if (await page.getByText("Voer de pincode van de leiding in.").isVisible()) {
       await page.getByLabel("Pincode").fill(pin);

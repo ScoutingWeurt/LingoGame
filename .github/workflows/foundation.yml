@@ -1,5 +1,6 @@
 name: Foundation
 on: [push, pull_request]
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -8,7 +9,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: |
+      - name: Install, lint, test and build applications
+        run: |
           for app in frontend backend; do
             (cd "$app" && npm ci && npm run lint && npm run typecheck && npm test && npm run build) || exit 1
           done
@@ -24,27 +26,101 @@ jobs:
           echo "COOKIE_SECURE=false" >> "$GITHUB_ENV"
           echo "AUTH_RATE_LIMIT_WINDOW_MS=1000" >> "$GITHUB_ENV"
           echo "SESSION_TTL_MS=30000" >> "$GITHUB_ENV"
-      - run: |
+      - name: Validate Compose files
+        run: |
           docker compose config -q
           docker compose -f compose.yaml -f compose.dev.yaml config -q
-          docker compose up -d --build --wait
-          docker compose exec -T backend sh -c 'test -n "$PRESENTER_PIN" && test "${#SESSION_SECRET}" -ge 32 && test "$COOKIE_SECURE" = false && echo auth-config-present'
-          for app in frontend backend; do test "$(docker compose exec -T "$app" id -u)" != 0; done
-          docker compose exec -T backend sh -c 'touch /data/.probe && rm /data/.probe'
-      - name: Run Playwright suite in matching container
+      - name: Start HTTP validation stack
+        run: |
+          docker compose -p m05-ci up -d --build --wait
+          docker compose -p m05-ci exec -T backend sh -c 'test -n "$PRESENTER_PIN" && test "${#SESSION_SECRET}" -ge 32 && test "$COOKIE_SECURE" = false && echo auth-config-present'
+          for app in frontend backend; do test "$(docker compose -p m05-ci exec -T "$app" id -u)" != 0; done
+          docker compose -p m05-ci exec -T backend sh -c 'touch /data/.probe && rm /data/.probe'
+      - name: Run regular Playwright suite in matching container
         shell: bash
         run: |
-          web_network="$(docker inspect "$(docker compose ps -q frontend)" --format '{{range $name, $value := .NetworkSettings.Networks}}{{println $name}}{{end}}' | grep -E '(^|_)web$' | head -n1)"
+          set -o pipefail
+          web_network="$(docker inspect "$(docker compose -p m05-ci ps -q frontend)" --format '{{range $name, $value := .NetworkSettings.Networks}}{{println $name}}{{end}}' | grep -E '(^|_)web$' | head -n1)"
           test -n "$web_network"
-          docker run --rm --network "$web_network" -e BASE_URL=http://frontend:8080 -e PRESENTER_PIN="$PRESENTER_PIN" -e EXPECT_SESSION_EXPIRATION=true -e SESSION_EXPIRATION_WAIT_MS=35000 -e RECOVERY_ORCHESTRATED=true -v "$GITHUB_WORKSPACE/frontend:/work" -w /work mcr.microsoft.com/playwright:v1.66.0-noble bash -lc 'npm ci && npm run e2e' > playwright.log 2>&1 &
-          playwright_pid=$!
-          for attempt in $(seq 1 30); do
+          docker run --rm --network "$web_network" \
+            -e BASE_URL=http://frontend:8080 -e PRESENTER_PIN="$PRESENTER_PIN" \
+            -e EXPECT_SESSION_EXPIRATION=true -e SESSION_EXPIRATION_WAIT_MS=35000 \
+            -v "$GITHUB_WORKSPACE/frontend:/work" -w /work \
+            mcr.microsoft.com/playwright:v1.66.0-noble \
+            bash -lc 'npm ci && npx playwright test e2e --grep-invert "presenter refresh preserves|cookie security matches"' \
+            2>&1 | tee regular-playwright.log
+      - name: Run dedicated backend restart recovery test
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          rm -f "$GITHUB_WORKSPACE/frontend/recovery-ready" "$GITHUB_WORKSPACE/frontend/recovery-restarted"
+          web_network="$(docker inspect "$(docker compose -p m05-ci ps -q frontend)" --format '{{range $name, $value := .NetworkSettings.Networks}}{{println $name}}{{end}}' | grep -E '(^|_)web$' | head -n1)"
+          backend_before="$(docker compose -p m05-ci ps -q backend)"
+          started_before="$(docker inspect "$backend_before" --format '{{.State.StartedAt}}')"
+          cleanup() {
+            status=$?
+            cat recovery-playwright.log 2>/dev/null || true
+            rm -f "$GITHUB_WORKSPACE/frontend/recovery-ready" "$GITHUB_WORKSPACE/frontend/recovery-restarted"
+            if [ -n "${recovery_pid:-}" ]; then kill "$recovery_pid" 2>/dev/null || true; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          docker run --rm --network "$web_network" \
+            -e BASE_URL=http://frontend:8080 -e PRESENTER_PIN="$PRESENTER_PIN" \
+            -e RECOVERY_ORCHESTRATED=true \
+            -v "$GITHUB_WORKSPACE/frontend:/work" -w /work \
+            mcr.microsoft.com/playwright:v1.66.0-noble \
+            bash -lc 'npm ci && npx playwright test e2e/recovery.spec.ts' > recovery-playwright.log 2>&1 &
+          recovery_pid=$!
+          for attempt in $(seq 1 120); do
+            if ! kill -0 "$recovery_pid" 2>/dev/null; then
+              cat recovery-playwright.log
+              echo 'Recovery Playwright exited before the ready marker' >&2
+              exit 1
+            fi
             test -f "$GITHUB_WORKSPACE/frontend/recovery-ready" && break
             sleep 1
           done
           test -f "$GITHUB_WORKSPACE/frontend/recovery-ready"
-          docker compose restart backend
-          wait "$playwright_pid"
-          cat playwright.log
-      - if: always()
-        run: docker compose logs && docker compose down
+          docker compose -p m05-ci restart backend
+          for attempt in $(seq 1 30); do
+            if docker compose -p m05-ci exec -T backend node -e "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then break; fi
+            sleep 1
+          done
+          docker compose -p m05-ci exec -T backend node -e "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+          started_after="$(docker inspect "$backend_before" --format '{{.State.StartedAt}}')"
+          test "$started_before" != "$started_after"
+          printf 'backend restarted: %s -> %s\n' "$started_before" "$started_after"
+          printf 'backend-before=%s\nbackend-after=%s\n' "$started_before" "$started_after" > "$GITHUB_WORKSPACE/frontend/recovery-restarted"
+          wait "$recovery_pid"
+          cat recovery-playwright.log
+      - name: Validate secure cookies in isolated stack
+        shell: bash
+        run: |
+          set -o pipefail
+          docker compose -p m05-secure down -v || true
+          HTTP_PORT=18081 COOKIE_SECURE=true docker compose -p m05-secure up -d --build --wait
+          secure_network="$(docker inspect "$(docker compose -p m05-secure ps -q frontend)" --format '{{range $name, $value := .NetworkSettings.Networks}}{{println $name}}{{end}}' | grep -E '(^|_)web$' | head -n1)"
+          docker run --rm --network "$secure_network" \
+            -e BASE_URL=http://frontend:8080 -e PRESENTER_PIN="$PRESENTER_PIN" -e EXPECT_SECURE_COOKIE=true \
+            -v "$GITHUB_WORKSPACE/frontend:/work" -w /work \
+            mcr.microsoft.com/playwright:v1.66.0-noble \
+            bash -lc 'npm ci && npx playwright test e2e/secure-cookie.spec.ts' 2>&1 | tee secure-cookie.log
+      - name: Upload Playwright diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m05-playwright-diagnostics
+          path: |
+            frontend/test-results/
+            regular-playwright.log
+            recovery-playwright.log
+            secure-cookie.log
+          if-no-files-found: warn
+      - name: Cleanup Compose stacks
+        if: always()
+        run: |
+          docker compose -p m05-secure logs || true
+          docker compose -p m05-secure down -v || true
+          docker compose -p m05-ci logs || true
+          docker compose -p m05-ci down -v || true
