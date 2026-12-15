@@ -1,5 +1,7 @@
 # M03 validation
 
+> Historical milestone evidence. Statements about pending work describe that milestone at the time of testing; see [M05 release validation](M05-EVIDENCE.md) and the [current release checklist](release-checklist.md) for subsequent results.
+
 Validation run 2026-12-15: backend lint, typecheck, 15 Vitest tests and production build passed in Docker; frontend typecheck, 1 Vitest test and production build passed. Compose production build and health checks passed with a fictional config, `PRESENTER_PIN=1234`, an ephemeral-format `SESSION_SECRET` and port 18096. Through Nginx, wrong PIN returned 401, correct PIN returned 201 with HttpOnly/SameSite session and CSRF cookies, session restoration returned authenticated state, and logout returned `authenticated:false`. Backend/frontend ran healthy as non-root containers and the backend data volume was writable without a published backend port. Existing Playwright smoke tests: 5 passed (three routes, health, Socket.IO and anonymous private-state denial). The new browser-driven presenter tests are checked in but were not executed locally because the host lacks the Playwright CLI.
 
 ## CI correction
