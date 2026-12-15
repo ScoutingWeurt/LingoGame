@@ -10,7 +10,7 @@ type Controller = {
   currentAnswer?: string;
   bigAnswer?: string;
   teams: { score: number }[];
-  state?: { bag?: Record<string, number> };
+  state?: { active: number; bag?: Record<string, number> };
 };
 
 async function controller(page: Page) {
@@ -86,6 +86,7 @@ async function finishBig(page: Page, team: string) {
 async function playSuccessfulNormal(page: Page, incorrectFirst = false) {
   const before = await controller(page);
   const answer = before.currentAnswer!;
+  const active = before.teams[before.state?.active ?? 0]?.score ?? 0;
   await startWord(page);
   if (incorrectFirst) {
     await submitGuess(page, wrongGuess(answer));
@@ -94,6 +95,8 @@ async function playSuccessfulNormal(page: Page, incorrectFirst = false) {
   await submitGuess(page, answer);
   await waitPhase(page, "WORD_RESULT");
   await expect(page.getByText(new RegExp(`Resultaat: ${answer}`))).toBeVisible();
+  const after = await controller(page);
+  expect(after.teams[before.state?.active ?? 0].score).toBeGreaterThan(active);
 }
 
 test("complete presenter-driven three-round game with public beamer", async ({ browser }) => {
@@ -184,7 +187,7 @@ test("complete presenter-driven three-round game with public beamer", async ({ b
   expect(final.phase).toBe("GAME_FINISHED");
   const scores = final.teams.map((team) => team.score);
   expect(scores).toHaveLength(3);
-  expect(scores.some((score) => score > 0)).toBe(true);
+  expect(scores).toEqual([35, 9, 19]);
   expect(final.winner).not.toBeNull();
   await expect(beamer.locator(".scoreboard article")).toHaveCount(3);
   await beamer.reload();
