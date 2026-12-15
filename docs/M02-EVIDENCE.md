@@ -1,5 +1,7 @@
 # M02 validation — 2026-12-14
 
+> Historical milestone evidence. Statements about pending work describe that milestone at the time of testing; see [M05 release validation](M05-EVIDENCE.md) and the [current release checklist](release-checklist.md) for subsequent results.
+
 Local validation used the fictional example config, an isolated Compose project named m02-validation on HTTP port 18092, and no production services.
 
 | Command / check | Observed result |
