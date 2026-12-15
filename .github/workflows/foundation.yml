@@ -23,6 +23,7 @@ jobs:
           echo "SESSION_SECRET=$test_secret" >> "$GITHUB_ENV"
           echo "COOKIE_SECURE=false" >> "$GITHUB_ENV"
           echo "AUTH_RATE_LIMIT_WINDOW_MS=1000" >> "$GITHUB_ENV"
+          echo "SESSION_TTL_MS=30000" >> "$GITHUB_ENV"
       - run: |
           docker compose config -q
           docker compose -f compose.yaml -f compose.dev.yaml config -q
@@ -35,6 +36,15 @@ jobs:
         run: |
           web_network="$(docker inspect "$(docker compose ps -q frontend)" --format '{{range $name, $value := .NetworkSettings.Networks}}{{println $name}}{{end}}' | grep -E '(^|_)web$' | head -n1)"
           test -n "$web_network"
-          docker run --rm --network "$web_network" -e BASE_URL=http://frontend:8080 -e PRESENTER_PIN="$PRESENTER_PIN" -v "$GITHUB_WORKSPACE/frontend:/work" -w /work mcr.microsoft.com/playwright:v1.66.0-noble bash -lc 'npm ci && npm run e2e'
+          docker run --rm --network "$web_network" -e BASE_URL=http://frontend:8080 -e PRESENTER_PIN="$PRESENTER_PIN" -e EXPECT_SESSION_EXPIRATION=true -e SESSION_EXPIRATION_WAIT_MS=35000 -e RECOVERY_ORCHESTRATED=true -v "$GITHUB_WORKSPACE/frontend:/work" -w /work mcr.microsoft.com/playwright:v1.66.0-noble bash -lc 'npm ci && npm run e2e' > playwright.log 2>&1 &
+          playwright_pid=$!
+          for attempt in $(seq 1 30); do
+            test -f "$GITHUB_WORKSPACE/frontend/recovery-ready" && break
+            sleep 1
+          done
+          test -f "$GITHUB_WORKSPACE/frontend/recovery-ready"
+          docker compose restart backend
+          wait "$playwright_pid"
+          cat playwright.log
       - if: always()
         run: docker compose logs && docker compose down

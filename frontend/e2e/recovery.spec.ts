@@ -16,18 +16,23 @@ test("presenter refresh preserves a paused timer and private state", async ({ pa
   await page.getByRole("button", { name: "Start woord" }).click();
   await page.getByRole("button", { name: "Pauzeren" }).click();
   await expect(page.getByText(/paused|seconden/)).toBeVisible();
-  const before = (await (await page.request.get("/api/game/controller")).json()) as { currentAnswer: string; state: { remaining: number } };
-  writeFileSync("/work/recovery-ready", `${before.currentAnswer}\n`);
-  await page.waitForTimeout(3_000);
-  await page.reload();
-  if (await page.getByText("Voer de pincode van de leiding in.").isVisible()) {
-    await page.getByLabel("Pincode").fill(pin);
-    await page.getByRole("button", { name: "Inloggen" }).click();
-    await expect(page.getByRole("heading", { name: "Kerstballen Lingo" })).toBeVisible();
+  const before = (await (await page.request.get("/api/game/controller")).json()) as { revision: number; currentAnswer: string; state: { phase: string; remaining: number } };
+  writeFileSync("/work/recovery-ready", "restart-check\n");
+  try {
+    await page.waitForTimeout(process.env.RECOVERY_ORCHESTRATED === "true" ? 15_000 : 3_000);
+    await page.reload();
+    if (await page.getByText("Voer de pincode van de leiding in.").isVisible()) {
+      await page.getByLabel("Pincode").fill(pin);
+      await page.getByRole("button", { name: "Inloggen" }).click();
+      await expect(page.getByRole("heading", { name: "Kerstballen Lingo" })).toBeVisible();
+    }
+    await expect(page.getByText(before.currentAnswer, { exact: true })).toBeVisible();
+    const after = (await (await page.request.get("/api/game/controller")).json()) as { revision: number; currentAnswer: string; state: { phase: string; remaining: number } };
+    expect(after.revision).toBeGreaterThanOrEqual(before.revision);
+    expect(after.currentAnswer).toBe(before.currentAnswer);
+    expect(after.state.phase).toBe(before.state.phase);
+    expect(after.state.remaining).toBeGreaterThan(0);
+  } finally {
+    try { unlinkSync("/work/recovery-ready"); } catch { /* external orchestration may already remove it */ }
   }
-  await expect(page.getByText(before.currentAnswer, { exact: true })).toBeVisible();
-  const after = (await (await page.request.get("/api/game/controller")).json()) as { currentAnswer: string; state: { remaining: number } };
-  expect(after.currentAnswer).toBe(before.currentAnswer);
-  expect(after.state.remaining).toBeGreaterThan(0);
-  try { unlinkSync("/work/recovery-ready"); } catch { /* external orchestration may already remove it */ }
 });

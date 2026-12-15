@@ -30,14 +30,16 @@ Results:
 
 - Backend Vitest: **15 passed, 0 failed** (2 files).
 - Frontend Vitest: **1 passed, 0 failed** (1 file).
-- Playwright: **17 discovered, 17 passed, 0 failed, 0 skipped**.
-  - 1 authentication regression test
+- Playwright: **18 discovered, 18 passed, 0 failed, 0 skipped**.
+  - 1 authentication regression test (expiry, CSRF, forwarding-header bypass,
+    Socket.IO privacy and logout)
   - 3 beamer tests
   - 1 presenter/beamer realtime integration test
   - 5 foundation tests
   - 4 presenter tests
   - 1 refresh/recovery test
   - 1 complete three-round game
+  - 1 production-cookie attribute test
   - 1 repeated tiebreaker and reserve-shortage resolution
 - Backend/frontend lint, type checking and production builds passed. Frontend
   Biome reports 9 non-blocking existing warnings and no errors.
@@ -45,6 +47,12 @@ Results:
 - Backend restart orchestration passed: a paused timer and private state were
   recovered after restart; the presenter session was intentionally invalidated
   and required login again.
+- The hosted-style orchestration starts the Playwright container in the
+  background, waits for a non-secret `restart-check` marker, restarts the
+  backend container, and waits for the full suite. The marker is ignored by
+  Git and never contains an event answer.
+- Secure-cookie behavior was separately executed with `COOKIE_SECURE=true`;
+  the session cookie was HttpOnly, SameSite=Strict and Secure.
 - Screenshots were captured by the beamer and presenter Playwright tests under
   `frontend/test-results/` (lobby, 1920×1080, 1280×720 and mobile coverage).
 - The final score assertion was rerun after the last test-only commit: **1/1

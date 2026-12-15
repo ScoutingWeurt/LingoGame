@@ -33,3 +33,4 @@ config/game.json
 config/game.*.json
 !config/game.example.json
 test-results/
+recovery-ready
