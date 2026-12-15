@@ -6,7 +6,8 @@
 merged (`aa69712`). No old M04 commits were used as branch ancestry.
 
 Release implementation commit: `0be3d61`.
-Final correction commit: `d2e3a04`.
+Application/security correction commit: `d2e3a04`; CI orchestration correction:
+`400f308`.
 
 CI orchestration correction: the regular browser suite now excludes the
 recovery and secure-cookie tests; recovery runs separately with a 120-second
