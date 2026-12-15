@@ -1,36 +1,32 @@
-import { Component } from "@angular/core";
+import { Component, Injectable, OnDestroy, inject, signal } from "@angular/core";
+import { CommonModule } from "@angular/common";
 import { bootstrapApplication } from "@angular/platform-browser";
+import { provideHttpClient, HttpClient } from "@angular/common/http";
 import { provideRouter, RouterLink, RouterOutlet } from "@angular/router";
+import { FormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
+import { io, Socket } from "socket.io-client";
 
-@Component({
-	imports: [RouterLink, MatButtonModule],
-	template:
-		'<h1>Scherm kiezen</h1><nav class="flex flex-wrap gap-4"><a matButton="filled" routerLink="/beamer">Beamerscherm</a><a matButton="outlined" routerLink="/presentatie">Spelbediening</a></nav>',
-})
-class Selection {}
-@Component({
-	template: "<h1>Beamerscherm</h1><p>Wachten op de start van het spel.</p>",
-})
-class Projector {}
-@Component({
-	template:
-		"<h1>Spelbediening</h1><p>De bediening is nog niet beschikbaar.</p>",
-})
-class Controller {}
-@Component({
-	selector: "lingo-root",
-	imports: [RouterOutlet],
-	template:
-		"<header>Scouting Weurt · Kerstballen Lingo</header><main><router-outlet /></main>",
-})
-class App {}
-bootstrapApplication(App, {
-	providers: [
-		provideRouter([
-			{ path: "", component: Selection },
-			{ path: "beamer", component: Projector },
-			{ path: "presentatie", component: Controller },
-		]),
-	],
-}).catch(console.error);
+type Snapshot = any;
+@Injectable({ providedIn: "root" })
+class GameService implements OnDestroy {
+ private http=inject(HttpClient); private socket?:Socket; csrf=""; snapshot=signal<Snapshot|null>(null); authenticated=signal(false); error=signal(""); connected=signal(false);
+ constructor(){this.restore();}
+ private restore(){this.http.get<any>("/api/auth/session",{withCredentials:true}).subscribe({next:v=>{this.csrf=v.csrf;this.authenticated.set(true);this.connect();},error:()=>this.authenticated.set(false)});}
+ login(pin:string){this.http.post<any>("/api/auth/login",{pin},{withCredentials:true}).subscribe({next:v=>{this.csrf=v.csrf;this.authenticated.set(true);this.error.set("");this.connect();},error:e=>this.error.set(e.status===429?"Te veel pogingen. Probeer later opnieuw.":"Ongeldige pincode.")});}
+ private connect(){this.socket?.close();this.socket=io({withCredentials:true});this.socket.on("connect",()=>this.connected.set(true));this.socket.on("disconnect",()=>this.connected.set(false));this.socket.on("game:update",v=>this.snapshot.set(v));this.refresh();}
+ refresh(){this.http.get<Snapshot>("/api/game/controller",{withCredentials:true}).subscribe({next:v=>this.snapshot.set(v),error:()=>this.authenticated.set(false)});}
+ command(action:any){const current=this.snapshot();if(!current)return;return this.http.post<Snapshot>("/api/game/commands",{id:crypto.randomUUID(),revision:current.revision,action},{withCredentials:true,headers:{"X-CSRF-Token":this.csrf}}).subscribe({next:v=>this.snapshot.set(v),error:e=>{this.error.set(e.status===409?"De spelstatus is gewijzigd; de status wordt vernieuwd.":"Actie mislukt.");this.refresh();}});}
+ logout(){this.http.post("/api/auth/logout",{}, {withCredentials:true,headers:{"X-CSRF-Token":this.csrf}}).subscribe(()=>{this.socket?.close();this.snapshot.set(null);this.authenticated.set(false);});}
+ ngOnDestroy(){this.socket?.close();}
+}
+@Component({selector:"app-login",imports:[FormsModule,MatButtonModule],template:`<section class="login"><h1>Spelbediening</h1><p>Voer de pincode van de leiding in.</p><input aria-label="Pincode" type="password" inputmode="numeric" maxlength="12" [(ngModel)]="pin" (keyup.enter)="submit()"/><button matButton="filled" (click)="submit()">Inloggen</button><p class="error">{{game.error()}}</p></section>`})
+class Login { pin=""; game=inject(GameService); submit(){this.game.login(this.pin);} }
+@Component({selector:"app-presenter",imports:[CommonModule,MatButtonModule,FormsModule],template:`<ng-container *ngIf="game.snapshot() as s"><div class="toolbar"><span [class.offline]="!game.connected()">{{game.connected()?'Verbonden':'Verbinding verbroken'}}</span><button matButton (click)="game.logout()">Uitloggen</button></div><section class="overview"><h1>Kerstballen Lingo</h1><div class="meta">Ronde {{s.round}} · Woord {{s.wordNumber}} · Fase {{s.phase}}</div><div class="teams"><article *ngFor="let t of s.teams" [style.border-color]="t.color" [class.active]="t.score === s.teams[s.active]?.score"><b>{{t.name}}</b><strong>{{t.score}}</strong></article></div></section><section class="panel"><h2>{{title(s.phase)}}</h2><p *ngIf="s.active !== null">Gepland team: {{s.teams[s.active]?.name}}</p><p *ngIf="s.buzzerTeam !== null">Aan het antwoorden: {{s.teams[s.buzzerTeam]?.name}}</p><p *ngIf="s.successfulTeam !== null">Succesvol team: {{s.teams[s.successfulTeam]?.name}}</p><p class="timer">{{seconds(s.remainingMs)}} seconden · {{s.timerStatus}}</p><p *ngIf="s.currentAnswer">Antwoord: <strong>{{s.currentAnswer}}</strong></p><p *ngIf="s.answer">Resultaat: <strong>{{s.answer}}</strong></p><div class="tiles" *ngIf="s.guesses"><div *ngFor="let g of s.guesses"><span *ngFor="let c of g.colors; let i = index" [class]="c">{{g.word[i]}}</span></div></div><input *ngIf="s.phase==='WORD_PLAYING'||s.phase==='TIEBREAK_PLAYING'||s.phase==='WORD_STEAL'" aria-label="Antwoord" [(ngModel)]="guess" (keyup.enter)="sendGuess()" autocorrect="off" autocapitalize="characters"/><div class="actions"><button matButton="filled" (click)="cmd({type:'advance'})" *ngIf="['LOBBY','WORD_RESULT','BALL_DRAW','BIG_WORD_RESULT','ROUND_RESULT','TIEBREAK_RESULT'].includes(s.phase)">{{s.phase==='LOBBY'?'Start spel':'Volgende'}}</button><button matButton="filled" (click)="cmd({type:'start'})" *ngIf="s.phase==='WORD_READY'||s.phase==='TIEBREAK_READY'">Start woord</button><button matButton="filled" (click)="sendGuess()" *ngIf="guess">Antwoord indienen</button><button matButton (click)="cmd({type:'pause'})" *ngIf="s.timerStatus==='running'">Pauzeren</button><button matButton (click)="cmd({type:'resume'})" *ngIf="s.timerStatus==='paused'">Hervatten</button><button matButton (click)="cmd({type:'stop'})" *ngIf="s.timerStatus==='running'">Stoppen</button></div><div class="actions" *ngIf="s.phase==='WORD_STEAL'||s.phase==='BIG_WORD_PLAYING'"><button matButton="outlined" *ngFor="let t of s.eligibleTeams" (click)="cmd({type:'buzz',team:t})">{{s.teams[t].name}} drukt</button></div><div class="actions" *ngIf="s.phase==='BALL_DRAW'"><button matButton (click)="cmd({type:'draw',color:'green'})">Groen</button><button matButton (click)="cmd({type:'draw',color:'red'})">Rood</button><button matButton (click)="cmd({type:'draw',color:'gold'})">Goud</button><button matButton (click)="cmd({type:'advance'})">Klaar met grabbelen</button></div><div class="actions" *ngIf="s.phase==='BIG_WORD_READY'"><button matButton="filled" (click)="cmd({type:'start',seconds:30})">Start 30 seconden</button><button matButton (click)="cmd({type:'start',seconds:60})">Start 60 seconden</button></div><div class="actions" *ngIf="s.phase==='BIG_WORD_ANSWERING'"><button matButton="filled" (click)="cmd({type:'assess',correct:true})">Correct</button><button matButton (click)="cmd({type:'assess',correct:false})">Incorrect</button></div><div *ngIf="s.drawHistory">Laatste bal: {{s.latestDraw?.color}} ({{s.latestDraw?.effect}})</div></section><p class="error">{{game.error()}}</p></ng-container>`})
+class Presenter { game=inject(GameService);guess=""; cmd(a:any){this.game.command(a);} undo(){if(confirm("Laatste actie ongedaan maken?"))this.cmd({type:"undo"});} reset(){if(confirm("Scores en spelvoortgang resetten?"))this.cmd({type:"reset",confirm:true});} correct(){const team=Number(prompt("Teamnummer (0, 1 of 2):","0"));const points=Number(prompt("Punten (+/-):","0"));const reason=prompt("Reden:");if(Number.isInteger(team)&&Number.isInteger(points)&&reason)this.cmd({type:"adjust",team,points,reason});} sendGuess(){if(this.guess.trim()){this.cmd({type:"guess",word:this.guess});this.guess="";}} seconds(ms:number){return Math.ceil((ms||0)/1000);} title(p:string){return ({LOBBY:"Klaarzetten",WORD_READY:"Woord klaar",WORD_PLAYING:"Normaal Lingo",WORD_STEAL:"Overname",WORD_RESULT:"Woordresultaat",BALL_DRAW:"Grabbelbak",BIG_WORD_READY:"Groot Lingo klaar",BIG_WORD_PLAYING:"Groot Lingo",BIG_WORD_ANSWERING:"Antwoord beoordelen",BIG_WORD_RESULT:"Groot Lingo resultaat",ROUND_RESULT:"Ronde klaar",TIEBREAK_READY:"Beslissingsronde",TIEBREAK_PLAYING:"Beslissingsronde",TIEBREAK_RESULT:"Beslissingsresultaat",GAME_FINISHED:"Eindstand"} as any)[p]||p;} }
+@Component({imports:[RouterLink],template:`<h1>Scherm kiezen</h1><nav><a matButton="filled" routerLink="/beamer">Beamerscherm</a><a matButton="outlined" routerLink="/presentatie">Spelbediening</a></nav>`}) class Selection {}
+@Component({template:`<h1>Beamerscherm</h1><p>Wachten op de start van het spel.</p>`}) class Projector {}
+@Component({selector:"app-admin",imports:[MatButtonModule],template:`<div class="admin"><button matButton (click)="undo()">Laatste actie ongedaan maken</button><button matButton (click)="reset()">Spel resetten</button><button matButton (click)="correct()">Score corrigeren</button></div>`}) class Admin {game=inject(GameService);undo(){if(confirm("Laatste actie ongedaan maken?"))this.game.command({type:"undo"});}reset(){if(confirm("Scores en spelvoortgang resetten?"))this.game.command({type:"reset",confirm:true});}correct(){const team=Number(prompt("Teamnummer (0, 1 of 2):","0"));const points=Number(prompt("Punten (+/-):","0"));const reason=prompt("Reden:");if(Number.isInteger(team)&&Number.isInteger(points)&&reason)this.game.command({type:"adjust",team,points,reason});}}
+@Component({imports:[CommonModule,Login,Presenter,Admin],template:`<ng-container *ngIf="game.authenticated(); else login"><app-presenter/><app-admin/></ng-container><ng-template #login><app-login/></ng-template>`}) class Controller {game=inject(GameService);}
+@Component({selector:"lingo-root",imports:[RouterOutlet],template:`<header>Scouting Weurt · Kerstballen Lingo</header><main><router-outlet/></main>`}) class App {}
+bootstrapApplication(App,{providers:[provideHttpClient(),provideRouter([{path:"",component:Selection},{path:"beamer",component:Projector},{path:"presentatie",component:Controller}])]});

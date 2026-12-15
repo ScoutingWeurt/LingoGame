@@ -40,20 +40,9 @@ test("public snapshot excludes private state and anonymous commands fail closed"
 	const before = await (await request.get(origin + "/api/game")).json();
 	expect(before).not.toHaveProperty("currentAnswer");
 	expect(before).not.toHaveProperty("state");
-	expect((await request.get(origin + "/api/game/controller")).status()).toBe(
-		403,
-	);
-	expect(
-		(
-			await request.post(origin + "/api/game/commands", {
-				data: {
-					id: "3578213e-80db-49ef-a6c3-742fd2070898",
-					revision: before.revision,
-					action: { type: "reset", confirm: true },
-				},
-			})
-		).status(),
-	).toBe(403);
+	expect([401, 403]).toContain((await request.get(origin + "/api/game/controller")).status());
+	const denied = await request.post(origin + "/api/game/commands", { data: { id: "3578213e-80db-49ef-a6c3-742fd2070898", revision: before.revision, action: { type: "reset", confirm: true } } });
+	expect([401, 403]).toContain(denied.status());
 	expect(
 		(await (await request.get(origin + "/api/game")).json()).revision,
 	).toBe(before.revision);

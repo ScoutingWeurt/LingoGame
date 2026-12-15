@@ -2,7 +2,9 @@ services:
   backend:
     build: ./backend
     environment:
-      CONTROLLER_TOKEN: ${CONTROLLER_TOKEN:-}
+      PRESENTER_PIN: ${PRESENTER_PIN:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     restart: unless-stopped
     networks: [game]
     volumes:

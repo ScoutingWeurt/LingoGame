@@ -25,3 +25,5 @@ Presentation fields are shared by HTTP and Socket.IO. Team references are zero-b
 During draws, drawHistory contains only the current word’s registered colors, teams and effects (stop, none, letters_corrected, already_aligned). latestDraw is null before the first registration. remainingDraws becomes zero when the phase ends. The same summary remains available during the following big display or round result, including when a final red or second ball caused that transition. It does not disclose letter positions.
 
 To reset, send the usual authenticated command envelope with action **{"type":"reset","confirm":true}**. Missing or false confirmation is invalid. No separate public or socket reset endpoint exists.
+
+Presenter authentication uses `POST /api/auth/login` with `{pin}`. It sets an HttpOnly `lingo_session` and readable `lingo_csrf` cookie. `GET /api/auth/session` restores a session after refresh; `POST /api/auth/logout` clears it. Add `X-CSRF-Token` to logout and command requests. Five failed PIN attempts per IP within 15 minutes are rate limited. Private snapshots and mutations do not accept the former bearer token.
