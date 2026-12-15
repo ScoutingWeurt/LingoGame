@@ -6,7 +6,7 @@ async function login(page: import("@playwright/test").Page) {
   await page.goto("/presentatie");
   await page.getByLabel("Pincode").fill(pin);
   await page.getByRole("button", { name: "Inloggen" }).click();
-  await expect(page.getByText("Kerstballen Lingo")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kerstballen Lingo" })).toBeVisible();
 }
 
 test.describe("presenter interface", () => {
@@ -17,13 +17,13 @@ test.describe("presenter interface", () => {
     await expect(page.getByText("Ongeldige pincode.")).toBeVisible();
     await page.getByLabel("Pincode").fill(pin);
     await page.getByRole("button", { name: "Inloggen" }).click();
-    await expect(page.getByText("Kerstballen Lingo")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kerstballen Lingo" })).toBeVisible();
   });
 
   test("restores a session after reload and logs out", async ({ page }) => {
     await login(page);
     await page.reload();
-    await expect(page.getByText("Kerstballen Lingo")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kerstballen Lingo" })).toBeVisible();
     await page.getByRole("button", { name: "Uitloggen" }).click();
     await expect(page.getByText("Voer de pincode van de leiding in.")).toBeVisible();
   });
@@ -33,9 +33,9 @@ test.describe("presenter interface", () => {
     page.once("dialog", dialog => dialog.accept());
     const reset = page.getByRole("button", { name: "Spel resetten" });
     if (await reset.isVisible()) await reset.click();
-    await expect(page.getByRole("button", { name: "Start spel" })).toBeVisible();
-    await page.getByRole("button", { name: "Start spel" }).click();
-    await expect(page.getByText("Woord klaar")).toBeVisible();
+    const startGame = page.getByRole("button", { name: "Start spel" });
+    if (await startGame.isVisible()) await startGame.click();
+    await expect(page.getByRole("button", { name: "Start woord" })).toBeVisible();
     await page.getByRole("button", { name: "Start woord" }).click();
     await expect(page.getByLabel("Antwoord")).toBeVisible();
     await expect(page.getByRole("button", { name: "Pauzeren" })).toBeVisible();

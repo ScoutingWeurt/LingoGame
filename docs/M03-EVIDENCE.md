@@ -7,3 +7,13 @@ Validation run 2026-12-15: backend lint, typecheck, 15 Vitest tests and producti
 Hosted run 49513802646 failed because the Compose test stack had no presenter PIN or session secret. The PIN schema also contained a double-escaped `\\d` pattern, rejecting the valid test PIN. The workflow now writes an isolated `1234` PIN and a fresh 32-byte secret to `GITHUB_ENV`, sets `COOKIE_SECURE=false` only for HTTP tests, and makes the PIN available to Playwright. Production Compose defaults keep secure cookies enabled.
 
 The new `frontend/e2e/presenter.spec.ts` covers invalid/valid PINs, reload/session restoration, logout, starting a game and word, and a 390x844 viewport screenshot. The complete three-round simulation, restart/session-expiry matrix and hosted CI rerun remain pending. No production deployment or image publication was performed.
+
+## Latest correction run
+
+The matching `mcr.microsoft.com/playwright:v1.66.0-noble` container installed
+dependencies with `npm ci` and executed all nine tests through the Compose web
+network. Foundation tests passed (5/5); presenter tests passed 3/4. The
+remaining failure is the browser click on `Start woord`: the backend accepts
+the equivalent authenticated command through its API, but the rendered
+presenter remains in `WORD_READY`. This is an outstanding frontend command
+synchronization defect, not a passing validation result.
