@@ -1,0 +1,16 @@
+# Game engine
+The private schema-v2 configuration assigns team IDs 0, 1, 2 in red, green, gold order. Use the fictional example for rehearsal; replace the M01 empty configuration before upgrading. Each round uses three different words of the same length (4, then 5, then 6). Reserve words must be distinct, unused and equal length. Keep real answers outside Git.
+
+The scheduled team is (round index + word index) modulo three. Guesses are trimmed and uppercased, must be ASCII letters, match length and first letter, and be new for that word. Feedback consumes exact positions before matching remaining occurrences. Exact hints accumulate. A correct normal guess scores 5/4/3/2/1. Each other team may buzz once in the steal phase; a successful steal earns one point and does not change the schedule.
+
+The server generates one permutation per round on creation. A green draw swaps a misplaced letter with a misplaced instance of the required letter. A completely aligned but unguessed anagram still consumes the green ball without changing letters or awarding points. Red and gold return to the bag; red ends draws immediately. All colors count towards two. The bag and exclusions reset each round. Only the controller registers physical draws and buzzes.
+
+Tiebreak points are separate: play every tied leader's reserve word before comparison. Repeat for remaining leaders; if there are too few fresh words for everyone, no partial round starts. The controller explicitly resolves among the tied teams.
+
+## Storage and timers
+One backend process owns the data volume. A serialized queue checks deadlines before commands, applies a transition to a copy, flushes a temporary journal and renames it before committing memory or broadcasting. The versioned JSON journal records immutable timestamped commands, original permutations and a configuration fingerprint. Replay validates the journal and reconstructs scores, draws, exclusions, timer deadlines and undo history. Unknown version, changed config or corrupt history prevents startup; back up the volume and restore a matching journal/config pair rather than deleting the file. History grows with game length; this design is for a single event, not multi-instance writers.
+
+Timers store absolute Unix deadlines in milliseconds or paused remaining time. Expiry is checked at startup, every 200 ms and before each command. A late submission cannot beat expiry. Undo restores the previous game state and remaining time at that action; revisions and command receipts never rewind. Manual score adjustments require a reason and are disabled during tiebreaks and after finish to preserve the established participant set.
+
+## Starting over
+Confirmed reset is allowed from any phase. It returns to the lobby with the same configuration, clears all per-game state, and shuffles each round again. The reset event records those permutations for deterministic restart. Reset is an undo boundary: subsequent actions can be undone back to the new lobby, but not into the preceding game. Revisions and private journal receipts continue across reset, so retrying the same reset ID does not reset a second time. Reset cannot repair an unreadable journal: startup still fails closed.

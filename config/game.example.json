@@ -1,1 +1,69 @@
-{"schemaVersion":1,"rounds":[]}
+{
+  "schemaVersion": 2,
+  "teams": [
+    {
+      "name": "Rood",
+      "color": "#bb0000"
+    },
+    {
+      "name": "Groen",
+      "color": "#008040"
+    },
+    {
+      "name": "Goud",
+      "color": "#bc8400"
+    }
+  ],
+  "rounds": [
+    {
+      "words": [
+        "ZARO",
+        "VEMI",
+        "LUKA"
+      ],
+      "big": "ZAROVEMILUKA"
+    },
+    {
+      "words": [
+        "KORVA",
+        "FIMEL",
+        "TOSIN"
+      ],
+      "big": "KORVAFIMELTOSIN"
+    },
+    {
+      "words": [
+        "PELUNO",
+        "SOVARI",
+        "MAKETO"
+      ],
+      "big": "PELUNOSOVARIMAKETO"
+    }
+  ],
+  "reserves": [
+    "KERU",
+    "VONU",
+    "RILA",
+    "TEVO",
+    "DAKO",
+    "ZEPU"
+  ],
+  "normalSeconds": 180,
+  "attempts": 5,
+  "bigSeconds": 30,
+  "points": [
+    5,
+    4,
+    3,
+    2,
+    1
+  ],
+  "stealPoints": 1,
+  "bigPoints": 10,
+  "maxDraws": 2,
+  "inventory": {
+    "red": 6,
+    "green": 6,
+    "gold": 6
+  }
+}

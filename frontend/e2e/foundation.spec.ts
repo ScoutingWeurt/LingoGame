@@ -33,3 +33,28 @@ test("proxied health and websocket", async ({ request }) => {
 		socket.close();
 	}
 });
+
+test("public snapshot excludes private state and anonymous commands fail closed", async ({
+	request,
+}) => {
+	const before = await (await request.get(origin + "/api/game")).json();
+	expect(before).not.toHaveProperty("currentAnswer");
+	expect(before).not.toHaveProperty("state");
+	expect((await request.get(origin + "/api/game/controller")).status()).toBe(
+		403,
+	);
+	expect(
+		(
+			await request.post(origin + "/api/game/commands", {
+				data: {
+					id: "3578213e-80db-49ef-a6c3-742fd2070898",
+					revision: before.revision,
+					action: { type: "reset", confirm: true },
+				},
+			})
+		).status(),
+	).toBe(403);
+	expect(
+		(await (await request.get(origin + "/api/game")).json()).revision,
+	).toBe(before.revision);
+});

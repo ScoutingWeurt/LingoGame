@@ -1,12 +1,14 @@
 services:
   backend:
     build: ./backend
+    environment:
+      CONTROLLER_TOKEN: ${CONTROLLER_TOKEN:-}
     restart: unless-stopped
     networks: [game]
     volumes:
       - state:/data
       - type: bind
-        source: ./config/game.json
+        source: ${GAME_CONFIG_HOST:-./config/game.json}
         target: /config/game.json
         read_only: true
         bind: {create_host_path: false}
