@@ -5,9 +5,11 @@
 `feature/m05-release` was created directly from `origin/main` after PR #9 was
 merged (`aa69712`). No old M04 commits were used as branch ancestry.
 
+Release implementation commit: `0be3d61`.
+
 ## Fresh validation run
 
-The stack was started as isolated Compose project `m05full` with the fictional
+The final stack was started as fresh isolated Compose project `m05final` with the fictional
 schema-v2 configuration, an isolated PIN, an ephemeral session secret and
 `COOKIE_SECURE=false` for HTTP-only test traffic. Both containers built and
 became healthy; the backend remained unpublished and both runtime users were
