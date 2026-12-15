@@ -6,6 +6,7 @@
 merged (`aa69712`). No old M04 commits were used as branch ancestry.
 
 Release implementation commit: `0be3d61`.
+Final correction commit: `d2e3a04`.
 
 ## Fresh validation run
 
@@ -90,3 +91,7 @@ buzzer wiring or physical ball inventory. A practical rehearsal using
 configuration validation, HTTPS reverse-proxy verification and operator signoff
 remain mandatory before tagging or deploying v1.0.0. No release tag, image
 publication or production deployment was performed.
+
+At this update, hosted Foundation checks for PR #10 were still reported as
+`unknown` by the GitHub status API; local validation is not substituted for
+hosted results.
