@@ -18,7 +18,7 @@ non-root.
 Commands executed:
 
 ```text
-docker compose -p m05full up -d --build --wait
+docker compose -p m05final up -d --build --wait
 docker compose config -q
 docker compose -f compose.yaml -f compose.dev.yaml config -q
 backend: npm ci && npm run lint && npm run typecheck && npm test && npm run validate-config
