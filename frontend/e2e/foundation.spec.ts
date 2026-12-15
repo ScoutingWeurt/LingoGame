@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { io } from "socket.io-client";
-const origin = process.env["BASE_URL"] ?? "http://localhost:8080";
 for (const [path, heading] of [
 	["/", "Scherm kiezen"],
 	["/beamer", "Beamerscherm"],
 	["/presentatie", "Spelbediening"],
 ]) {
 	test(path, async ({ page }) => {
-		await page.goto(origin + path);
+		await page.goto(path);
 		await expect(page.getByRole("heading", { name: heading })).toBeVisible();
 	});
 }
@@ -17,10 +16,10 @@ test("proxied health and websocket", async ({ request }) => {
 		["ready", "ready"],
 	]) {
 		expect(
-			await (await request.get(origin + "/api/health/" + path)).json(),
+				await (await request.get("/api/health/" + path)).json(),
 		).toEqual({ status });
 	}
-	const socket = io(origin, {
+	const socket = io(process.env["BASE_URL"] ?? "http://localhost:8080", {
 		autoConnect: false,
 		transports: ["websocket"],
 		reconnection: false,
@@ -37,24 +36,13 @@ test("proxied health and websocket", async ({ request }) => {
 test("public snapshot excludes private state and anonymous commands fail closed", async ({
 	request,
 }) => {
-	const before = await (await request.get(origin + "/api/game")).json();
+	const before = await (await request.get("/api/game")).json();
 	expect(before).not.toHaveProperty("currentAnswer");
 	expect(before).not.toHaveProperty("state");
-	expect((await request.get(origin + "/api/game/controller")).status()).toBe(
-		403,
-	);
+	expect([401, 403]).toContain((await request.get("/api/game/controller")).status());
+	const denied = await request.post("/api/game/commands", { data: { id: "3578213e-80db-49ef-a6c3-742fd2070898", revision: before.revision, action: { type: "reset", confirm: true } } });
+	expect([401, 403]).toContain(denied.status());
 	expect(
-		(
-			await request.post(origin + "/api/game/commands", {
-				data: {
-					id: "3578213e-80db-49ef-a6c3-742fd2070898",
-					revision: before.revision,
-					action: { type: "reset", confirm: true },
-				},
-			})
-		).status(),
-	).toBe(403);
-	expect(
-		(await (await request.get(origin + "/api/game")).json()).revision,
+			(await (await request.get("/api/game")).json()).revision,
 	).toBe(before.revision);
 });

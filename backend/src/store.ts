@@ -109,7 +109,7 @@ export class Store {
 		return next;
 	}
 	private async save(events: Entry[]) {
-		const tmp = this.path + ".tmp";
+		const tmp = `${this.path}.tmp`;
 		await writeFile(
 			tmp,
 			JSON.stringify({

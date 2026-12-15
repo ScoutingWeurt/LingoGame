@@ -3,7 +3,7 @@ GET /api/game returns the public snapshot. Socket.IO emits the same payload as g
 
 GET /api/game/controller adds currentAnswer, bigAnswer, full state and the event journal. POST /api/game/commands takes a JSON envelope with id (UUID), revision (last observed integer) and action. Success returns the private snapshot. An exact retry is acknowledged without repeating effects; conflicting ID reuse, stale revision and illegal commands return 409. Malformed commands return 400. Errors use Nest HTTP error envelopes. Socket clients cannot mutate state.
 
-Both private endpoints require Authorization: Bearer TOKEN. Set CONTROLLER_TOKEN to a random secret of at least 32 characters on the backend, never in the frontend or configuration example. If unset or short, all private requests return 403. Use TLS outside localhost. This boundary is for trusted operators until M03 adds PIN sessions.
+Private controller snapshots and commands require an authenticated presenter session. Login with `POST /api/auth/login` using the configured PIN; the server issues an HttpOnly `lingo_session` cookie and a CSRF cookie/token. State-changing requests must send `X-CSRF-Token`. The former M02 bearer-token mechanism is removed.
 
 | action.type | Additional fields | Use |
 |---|---|---|
@@ -25,3 +25,5 @@ Presentation fields are shared by HTTP and Socket.IO. Team references are zero-b
 During draws, drawHistory contains only the current word’s registered colors, teams and effects (stop, none, letters_corrected, already_aligned). latestDraw is null before the first registration. remainingDraws becomes zero when the phase ends. The same summary remains available during the following big display or round result, including when a final red or second ball caused that transition. It does not disclose letter positions.
 
 To reset, send the usual authenticated command envelope with action **{"type":"reset","confirm":true}**. Missing or false confirmation is invalid. No separate public or socket reset endpoint exists.
+
+Presenter authentication uses `POST /api/auth/login` with `{pin}`. It sets an HttpOnly `lingo_session` and readable `lingo_csrf` cookie. `GET /api/auth/session` restores a session after refresh; `POST /api/auth/logout` clears it. Add `X-CSRF-Token` to logout and command requests. Five failed PIN attempts per IP within 15 minutes are rate limited. Private snapshots and mutations do not accept the former bearer token.

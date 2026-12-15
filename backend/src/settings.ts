@@ -3,6 +3,9 @@ export const environment = z.object({
 	PORT: z.coerce.number().int().min(1).max(65535).default(3000),
 	DATA_DIR: z.string().min(1).default("/data"),
 	GAME_CONFIG: z.string().min(1).default("/config/game.json"),
+	PRESENTER_PIN: z.string().regex(/^\d{4,12}$/).optional(),
+	SESSION_SECRET: z.string().min(32).optional(),
+	COOKIE_SECURE: z.enum(["true", "false"]).default("false").transform(v => v === "true"),
 });
 
 const word = z.string().regex(/^[A-Z]+$/);

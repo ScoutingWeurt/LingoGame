@@ -12,14 +12,28 @@ jobs:
           for app in frontend backend; do
             (cd "$app" && npm ci && npm run lint && npm run typecheck && npm test && npm run build) || exit 1
           done
+      - run: cp config/game.example.json config/game.json
+      - name: Prepare isolated authentication environment
+        shell: bash
+        run: |
+          test_pin=1234
+          test_secret="$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))")"
+          echo "::add-mask::$test_secret"
+          echo "PRESENTER_PIN=$test_pin" >> "$GITHUB_ENV"
+          echo "SESSION_SECRET=$test_secret" >> "$GITHUB_ENV"
+          echo "COOKIE_SECURE=false" >> "$GITHUB_ENV"
       - run: |
-          cp config/game.example.json config/game.json
           docker compose config -q
           docker compose -f compose.yaml -f compose.dev.yaml config -q
           docker compose up -d --build --wait
+          docker compose exec -T backend sh -c 'test -n "$PRESENTER_PIN" && test "${#SESSION_SECRET}" -ge 32 && test "$COOKIE_SECURE" = false && echo auth-config-present'
           for app in frontend backend; do test "$(docker compose exec -T "$app" id -u)" != 0; done
           docker compose exec -T backend sh -c 'touch /data/.probe && rm /data/.probe'
-      - working-directory: frontend
-        run: npx playwright install --with-deps chromium && npm run e2e
+      - name: Run Playwright suite in matching container
+        shell: bash
+        run: |
+          web_network="$(docker inspect "$(docker compose ps -q frontend)" --format '{{range $name, $value := .NetworkSettings.Networks}}{{println $name}}{{end}}' | grep -E '(^|_)web$' | head -n1)"
+          test -n "$web_network"
+          docker run --rm --network "$web_network" -e BASE_URL=http://frontend:8080 -e PRESENTER_PIN="$PRESENTER_PIN" -v "$GITHUB_WORKSPACE/frontend:/work" -w /work mcr.microsoft.com/playwright:v1.66.0-noble bash -lc 'npm ci && npm run e2e'
       - if: always()
         run: docker compose logs && docker compose down

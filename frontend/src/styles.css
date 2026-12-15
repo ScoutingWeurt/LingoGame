@@ -20,3 +20,16 @@ h1 {
 	font-weight: 700;
 	margin-bottom: 2rem;
 }
+.toolbar,.actions,.teams { display:flex; gap:1rem; flex-wrap:wrap; align-items:center; }
+.toolbar { justify-content:space-between; margin-bottom:1rem; }
+.offline,.error { color:#b00020; }
+.teams article { border:4px solid; border-radius:12px; padding:1rem; min-width:7rem; display:grid; gap:.5rem; background:#fff; }
+.teams article.active { outline:4px solid #001a82; }
+.teams strong { font-size:2rem; }
+.panel { border:1px solid #ccd2ea; border-radius:16px; padding:1.25rem; }
+.timer { font-size:1.4rem; font-weight:700; }
+input { font:inherit; font-size:1.2rem; padding:.75rem; max-width:100%; text-transform:uppercase; }
+button { min-height:3rem; }
+.tiles span { display:inline-grid; place-items:center; width:2.5rem; height:2.5rem; margin:.15rem; border-radius:6px; background:#001a82; color:#fff; font-weight:700; }
+.tiles span.RED { background:#c62828; }.tiles span.YELLOW { background:#e2af00; }.tiles span.NEUTRAL { background:#001a82; }
+.login { max-width:28rem; display:grid; gap:1rem; }
