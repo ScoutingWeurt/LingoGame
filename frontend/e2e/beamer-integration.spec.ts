@@ -32,8 +32,6 @@ test("presenter and public beamer stay synchronized through a representative gam
   await presenter.getByRole("button", { name: "Volgende" }).click();
   await expect(presenter.getByRole("button", { name: "Groen" })).toBeVisible();
   await presenter.getByRole("button", { name: "Groen" }).click();
-  await expect(presenter.getByRole("button", { name: "Rood" })).toBeEnabled();
-  await presenter.getByRole("button", { name: "Rood" }).click();
   await presenter.getByRole("button", { name: "Start 30 seconden" }).click();
   await expect(beamer.locator(".anagram")).toBeVisible();
   const buzzer = presenter.locator("button:not([disabled])").filter({ hasText: "drukt" }).first();

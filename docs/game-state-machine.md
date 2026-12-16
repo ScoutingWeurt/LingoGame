@@ -7,18 +7,18 @@ stateDiagram-v2
  WORD_PLAYING --> WORD_RESULT: correct
  WORD_PLAYING --> WORD_STEAL: failed / stop / expiry
  WORD_STEAL --> WORD_RESULT: success / exhausted / advance
- WORD_RESULT --> BALL_DRAW: eligible winner
- WORD_RESULT --> BIG_WORD_READY: no draw
+ WORD_RESULT --> BALL_DRAW: eligible winner and pool available
+ WORD_RESULT --> BIG_WORD_READY: no draw / failed word
  BALL_DRAW --> BIG_WORD_READY: end draws
  BIG_WORD_READY --> BIG_WORD_PLAYING
  BIG_WORD_PLAYING --> BIG_WORD_ANSWERING: eligible buzz
  BIG_WORD_ANSWERING --> BIG_WORD_PLAYING: wrong
  BIG_WORD_ANSWERING --> BIG_WORD_RESULT: correct
  BIG_WORD_PLAYING --> BIG_WORD_RESULT: stop / expiry
- BIG_WORD_RESULT --> WORD_READY
- WORD_RESULT --> WORD_READY: big word solved
- WORD_RESULT --> ROUND_RESULT: third word
- BALL_DRAW --> ROUND_RESULT: third word
+ BIG_WORD_RESULT --> WORD_READY: next scheduled word
+ BIG_WORD_RESULT --> ROUND_RESULT: third word
+ WORD_RESULT --> BIG_WORD_READY: every normal word
+ BALL_DRAW --> BIG_WORD_READY: every normal word
  ROUND_RESULT --> WORD_READY: next round
  ROUND_RESULT --> GAME_FINISHED: sole leader
  ROUND_RESULT --> TIEBREAK_READY: tied leaders
@@ -28,6 +28,6 @@ stateDiagram-v2
  TIEBREAK_RESULT --> GAME_FINISHED: sole tiebreak leader
  TIEBREAK_READY --> GAME_FINISHED: controller resolves reserve shortage
 ```
-Pause/resume change the timer, not the phase. Steal buzz selection stays in WORD_STEAL until a correct guess, exhaustion or explicit completion. A big-word buzz suspends its timer until assessment. A wrong answer excludes only that team from big Lingo until next round. No separate answer timer. Draws end on red, the second ball or advance. The big word is skipped after solution and after the third scheduled word.
+Pause/resume change the timer, not the phase. Steal buzz selection stays in WORD_STEAL until a correct guess, exhaustion or explicit completion. A big-word buzz suspends its timer until assessment. A wrong answer excludes only that team from the current Big Lingo opportunity; all teams are eligible again at the next opportunity. No separate answer timer. Draws end on a green or red first ball, a second ball after gold, or explicit advance. An unsolved independent Big Lingo word is never replaced at a round boundary. Once every configured word is solved, remaining Big Lingo and grab-bag opportunities are skipped safely.
 
 A completed third word may still lead to an eligible ball draw, but never to another Big Lingo display. If the big word was already solved, both later draws and big displays are skipped. A confirmed reset returns any phase to LOBBY with the same configuration and fresh permutations; it is an undo boundary. See [game engine](game-engine.md).

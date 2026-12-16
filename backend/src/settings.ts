@@ -27,6 +27,8 @@ export const game = z
 		schemaVersion: z.literal(2),
 		teams: z.array(team).length(3),
 		rounds: z.array(round).length(3),
+		// Independent Big Lingo pool. Legacy files may omit this and use rounds[].big.
+		bigWords: z.array(word.min(12).max(20)).min(9).optional(),
 		reserves: z.array(word.min(4).max(6)),
 		normalSeconds: z.literal(180),
 		attempts: z.literal(5),
@@ -60,10 +62,9 @@ export const game = z
 		"Reserve words must have equal length",
 	)
 	.refine((c) => {
-		const words = [
-			...c.rounds.flatMap((r) => [...r.words, r.big]),
-			...c.reserves,
-		];
+		const words = [...c.rounds.flatMap((r) => r.words), ...(c.bigWords ?? c.rounds.map((r) => r.big)), ...c.reserves];
 		return words.length === new Set(words).size;
-	}, "Repeated word");
+	}, "Repeated word")
+	.refine((c) => new Set(c.bigWords ?? c.rounds.map((r) => r.big)).size === (c.bigWords ?? c.rounds.map((r) => r.big)).length, "Duplicate Big Lingo word")
+	.refine((c) => (c.bigWords ?? c.rounds.map((r) => r.big)).length >= 1, "At least one Big Lingo word is required");
 export type Config = z.infer<typeof game>;

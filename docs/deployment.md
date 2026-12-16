@@ -21,7 +21,7 @@ docker run --rm -v "$PWD/backend:/work" -v "$PWD/config:/config:ro" \\
   'npm ci --ignore-scripts && npm run validate-config -- /config/game.production.json'
 ```
 
-Edit the private event file before running the validator above (or rerun the validator after every edit). Schema v2 requires three unique team names with hex colors, three normal words per round (4/5/6 uppercase ASCII letters), one 12–20-letter big word per round and distinct reserve words of equal length (4–6 letters). All answers must be unique. Timer, scoring and inventory values must match the example schema. The validator does not check whether an answer is a real Dutch word. Keep the final configuration outside Git and mount
+Edit the private event file before running the validator above (or rerun the validator after every edit). Schema v2 requires three unique team names with hex colors, three normal words per round (4/5/6 uppercase ASCII letters), and an independent `bigWords` pool of at least nine unique 12–20-letter words. Legacy files without `bigWords` fall back to `rounds[].big`. Reserve words remain distinct and equal length (4–6 letters). All answers must be unique. Timer, scoring and inventory values must match the example schema. The validator does not check whether an answer is a real Dutch word. Keep the final configuration outside Git and mount
 it read-only with `GAME_CONFIG_HOST=./config/game.production.json`. Use a new
 Compose project and named volume for production; never reuse rehearsal state
 with a different configuration fingerprint. Do not delete an old volume

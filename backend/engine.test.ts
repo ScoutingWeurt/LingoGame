@@ -18,7 +18,7 @@ const c = game.parse(
 );
 function fixture() {
 	const state = initial(c),
-		layouts = c.rounds.map((r) => shuffle(r.big));
+		layouts = (c.bigWords ?? c.rounds.map((r) => r.big)).map(shuffle);
 	const run = (a: Action, now = 100) => transition(c, state, a, now, layouts);
 	const advance = () => run({ type: "advance" }),
 		start = () => run({ type: "start" });
@@ -62,7 +62,7 @@ test.each([1, 2, 3, 4, 5])("normal score for attempt %i", (attempt) => {
 	run({ type: "guess", word: " zaro " });
 	expect(s.scores[0]).toBe(6 - attempt);
 });
-test("steal, bag limits, buzzer pause, exclusion and big award", () => {
+test("steal ownership, grab bag rules and Big Lingo exclusion are per opportunity", () => {
 	const { s, run, advance, start } = fixture();
 	advance();
 	start();
@@ -76,9 +76,8 @@ test("steal, bag limits, buzzer pause, exclusion and big award", () => {
 	expect(s.scores).toEqual([0, 0, 1]);
 	advance();
 	run({ type: "draw", color: "green" });
-	run({ type: "draw", color: "gold" });
+	expect(s.phase).toBe("BIG_WORD_READY");
 	expect(s.bag).toEqual({ red: 6, green: 5, gold: 6 });
-	expect(() => run({ type: "draw", color: "gold" })).toThrow();
 	run({ type: "start", seconds: 60 });
 	run({ type: "buzz", team: 2 }, 1100);
 	expect(s.remaining).toBe(59000);
@@ -93,10 +92,14 @@ test("steal, bag limits, buzzer pause, exclusion and big award", () => {
 	start();
 	run({ type: "guess", word: "VEMI" });
 	advance();
-	expect(s.phase).toBe("WORD_READY");
-	expect(() => run({ type: "draw", color: "gold" })).toThrow();
+	expect(s.phase).toBe("BALL_DRAW");
+	run({ type: "draw", color: "gold" });
+	expect(s.phase).toBe("BALL_DRAW");
+	run({ type: "draw", color: "green" });
+	expect(s.phase).toBe("BIG_WORD_READY");
+	expect(s.excluded).toEqual([]);
 });
-test("complete three rounds, nine scheduled words, repeated then resolved tiebreak", () => {
+test("complete three rounds with nine Big Lingo opportunities and rotating teams", () => {
 	const { s, run, advance, start } = fixture();
 	advance();
 	for (let r = 0; r < 3; r++) {
@@ -107,32 +110,20 @@ test("complete three rounds, nine scheduled words, repeated then resolved tiebre
 			start();
 			run({ type: "guess", word: c.rounds[r].words[i] });
 			advance();
-			run({ type: "draw", color: "green" });
 			run({ type: "draw", color: "red" });
-			if (i < 2) {
-				start();
-				expect(s.deadline).toBe(30100);
-				if (i === 0) {
-					run({ type: "buzz", team: 0 });
-					run({ type: "assess", correct: false });
-				}
-				run({ type: "stop" });
-				advance();
-			}
+			expect(s.phase).toBe("BIG_WORD_READY");
+			start();
+			expect(s.deadline).toBe(30100);
+			run({ type: "stop" });
+			advance();
+			if (i < 2) expect(s.phase).toBe("WORD_READY");
 		}
 		expect(s.phase).toBe("ROUND_RESULT");
 		advance();
 	}
 	expect(s.scores).toEqual([15, 15, 15]);
-	for (let i = 0; i < 6; i++) {
-		start();
-		if (i === 4) run({ type: "guess", word: c.reserves[i] });
-		else run({ type: "stop" });
-		advance();
-	}
-	expect(s.phase).toBe("GAME_FINISHED");
-	expect(s.winner).toBe(1);
-	expect(s.scores).toEqual([15, 15, 15]);
+	expect(s.phase).toBe("TIEBREAK_READY");
+	expect(s.tied).toEqual([0, 1, 2]);
 });
 test("restart, undo, deduplication, timer races and corrupt state", async () => {
 	const dir = await mkdtemp(join(tmpdir(), "lingo-"));
@@ -235,13 +226,13 @@ test("broadcast projection hides future answers, layouts and controller history"
 		await send({ type: "advance" });
 		expect(store.publicView()).not.toHaveProperty("anagram");
 		await send({ type: "start" });
-		expect(store.publicView().anagram).toHaveLength(12);
+		expect(store.publicView().anagram).toHaveLength((c.bigWords ?? c.rounds.map((r) => r.big))[0].length);
 		await send({ type: "buzz", team: 1 });
 		expect(store.publicView()).toMatchObject({
 			buzzerTeam: 1,
 			timerStatus: "paused",
 		});
-		expect(store.publicView().anagram).toHaveLength(12);
+		expect(store.publicView().anagram).toHaveLength((c.bigWords ?? c.rounds.map((r) => r.big))[0].length);
 		await send({ type: "assess", correct: false });
 		expect(store.publicView().excludedTeams).toEqual([1]);
 		now += 30000;
@@ -259,7 +250,7 @@ test("broadcast projection hides future answers, layouts and controller history"
 		await send({ type: "buzz", team: 2 });
 		await send({ type: "assess", correct: true });
 		expect(store.publicView()).toMatchObject({
-			answer: c.rounds[0].big,
+			answer: (c.bigWords ?? c.rounds.map((r) => r.big))[0],
 			bigWinner: 2,
 			pointsAwarded: 10,
 		});
@@ -284,10 +275,9 @@ test("confirmed reset is durable, idempotent and isolates undo history", async (
 		});
 		await send({ type: "advance" });
 		await send({ type: "draw", color: "green" });
-		await send({ type: "draw", color: "red" });
 		expect(store.publicView()).toMatchObject({
 			phase: "BIG_WORD_READY",
-			latestDraw: { color: "red", effect: "stop" },
+			latestDraw: { color: "green", effect: "letters_corrected" },
 			remainingDraws: 0,
 		});
 		await send({ type: "start" });
@@ -313,4 +303,53 @@ test("confirmed reset is durable, idempotent and isolates undo history", async (
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
+});
+
+test("independent Big Lingo pool persists unsolved words and advances only after success", () => {
+	const { s, run, advance, start } = fixture();
+	advance();
+	start();
+	run({ type: "guess", word: c.rounds[0].words[0] });
+	advance();
+	run({ type: "draw", color: "red" });
+	const firstWord = s.arrangement;
+	start();
+	run({ type: "stop" });
+	advance();
+	expect(s.phase).toBe("WORD_READY");
+	start();
+	for (const word of ["VAAA", "VBBB", "VCCC", "VDDD", "VEEE"]) run({ type: "guess", word });
+	run({ type: "advance" });
+	run({ type: "advance" });
+	expect(s.phase).toBe("BIG_WORD_READY");
+	expect(s.bigIndex).toBe(0);
+	expect(s.arrangement).toBe(firstWord);
+	start();
+	run({ type: "buzz", team: 0 });
+	run({ type: "assess", correct: true });
+	expect(s.scores[0]).toBe(15);
+	advance();
+	expect(s.phase).toBe("WORD_READY");
+	start();
+	run({ type: "guess", word: c.rounds[0].words[2] });
+	advance();
+	run({ type: "draw", color: "red" });
+	start();
+	expect(s.bigIndex).toBe(1);
+	expect(s.arrangement).not.toBe(firstWord);
+});
+
+test("gold first draw permits one second draw and no third draw", () => {
+	const { s, run, advance, start } = fixture();
+	advance();
+	start();
+	run({ type: "guess", word: c.rounds[0].words[0] });
+	advance();
+	run({ type: "draw", color: "gold" });
+	expect(s.phase).toBe("BALL_DRAW");
+	run({ type: "draw", color: "green" });
+	expect(s.phase).toBe("BIG_WORD_READY");
+	expect(s.draws).toBe(2);
+	expect(s.bag).toEqual({ red: 6, green: 5, gold: 6 });
+	expect(() => run({ type: "draw", color: "gold" })).toThrow();
 });

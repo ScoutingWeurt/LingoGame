@@ -62,11 +62,9 @@ test("tiebreaker repeats and resolves after reserve exhaustion", async ({ browse
       await command(presenter, { type: "stop" }, csrf);
       await command(presenter, { type: "advance" }, csrf);
       await command(presenter, { type: "advance" }, csrf);
-      if (slot < 2) {
-        await command(presenter, { type: "start", seconds: 30 }, csrf);
-        await command(presenter, { type: "stop" }, csrf);
-        await command(presenter, { type: "advance" }, csrf);
-      }
+      await command(presenter, { type: "start", seconds: 30 }, csrf);
+      await command(presenter, { type: "stop" }, csrf);
+      await command(presenter, { type: "advance" }, csrf);
     }
     if (round < 2) await command(presenter, { type: "advance" }, csrf);
   }

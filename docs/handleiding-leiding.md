@@ -16,10 +16,17 @@
 - Bij **Overname** registreert u eerst het team dat fysiek op de buzzer drukte.
   Voer daarna de gok in, of kies **Niemand weet het**.
 - Bij **Grabbelbak** registreert u de werkelijk getrokken kleur. De beamer toont
-  het effect; er wordt nooit digitaal geloot. Maximaal twee trekkingen. Groen blijft uit de bak en verbetert een letterpositie; rood gaat terug en stopt de trekking; goud gaat terug zonder voordeel. Vul de bak aan het begin van een nieuwe ronde met zes ballen van iedere kleur.
+  het effect; er wordt nooit digitaal geloot. Groen als eerste bal verbetert een
+  letterpositie en stopt direct; rood stopt direct en goud gaat terug zonder
+  voordeel en geeft alleen als eerste bal recht op één tweede trek. Een derde
+  trek is nooit toegestaan. Vul de bak aan het begin van een nieuwe ronde met
+  zes ballen van iedere kleur.
 - Start Groot Lingo met 30 of 60 seconden. Registreer een buzzerdruk en kies
-  **Correct** of **Incorrect**. Een fout antwoord sluit dat team uit voor de
-  rest van de ronde uit van Groot Lingo, niet van normaal Lingo. Een goed antwoord levert 10 punten op. Na het derde normale woord verschijnt Groot Lingo niet meer.
+  **Correct** of **Incorrect**. Een fout antwoord sluit dat team alleen voor
+  deze Big Lingo-kans uit; bij de volgende kans zijn alle teams weer beschikbaar.
+  Een goed antwoord levert eenmaal 10 punten op. Na ieder normaal woord, ook het
+  derde woord en een mislukte overname, volgt een Big Lingo-kans zolang de
+  onafhankelijke woordenpool niet is uitgeput. Een onopgelost woord blijft actief.
 
 ## Tiebreaker en administratie
 
