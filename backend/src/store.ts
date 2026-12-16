@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import {
 	action,
+	bigWords,
 	initial,
 	RuleError,
 	shuffle,
@@ -17,17 +18,16 @@ export const command = z.strictObject({
 	revision: z.number().int().nonnegative(),
 	action,
 });
+
 const event = command.extend({
 	at: z.number().int().nonnegative(),
-	resetLayouts: z.array(z.string()).length(3).optional(),
+	resetLayouts: z.array(z.string()).optional(),
 });
 type Entry = z.infer<typeof event>;
-const journal = z.strictObject({
-	version: z.literal(1),
-	config: z.string(),
-	layouts: z.array(z.string()).length(3),
-	events: z.array(event),
-});
+const journal = z.union([
+	z.strictObject({ version: z.literal(1), config: z.string(), layouts: z.array(z.string()), events: z.array(event) }),
+	z.strictObject({ version: z.literal(2), ruleset: z.literal("independent-big-pool-v1"), config: z.string(), layouts: z.array(z.string()), events: z.array(event) }),
+]);
 export class Store {
 	state: State;
 	private past: { state: State; at: number }[] = [];
@@ -58,7 +58,7 @@ export class Store {
 			raw = await readFile(store.path, "utf8");
 		} catch (e) {
 			if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-			store.layouts = c.rounds.map((r) => shuffle(r.big));
+			store.layouts = bigWords(c).map((word) => shuffle(word));
 			store.originalLayouts = store.layouts;
 			await store.save([]);
 			return store;
@@ -83,8 +83,9 @@ export class Store {
 		return store;
 	}
 	private validateLayouts(layouts: string[]) {
+		if (layouts.length !== bigWords(this.config).length) throw Error("Invalid Big Lingo layout count");
 		layouts.forEach((v, i) => {
-			const w = this.config.rounds[i].big;
+		const w = bigWords(this.config)[i];
 			if (v === w || [...v].sort().join("") !== [...w].sort().join(""))
 				throw Error("Invalid anagram");
 		});
@@ -113,7 +114,8 @@ export class Store {
 		await writeFile(
 			tmp,
 			JSON.stringify({
-				version: 1,
+				version: 2,
+				ruleset: "independent-big-pool-v1",
 				config: this.fingerprint,
 				layouts: this.originalLayouts,
 				events,
@@ -123,7 +125,7 @@ export class Store {
 		await rename(tmp, this.path);
 	}
 	private commit(e: Entry, next: State) {
-		if (e.resetLayouts) {
+			if (e.resetLayouts) {
 			this.layouts = e.resetLayouts;
 			this.past = [];
 		} else if (e.action.type === "undo") this.past.pop();
@@ -177,7 +179,7 @@ export class Store {
 				...cmd,
 				at: now,
 				...(cmd.action.type === "reset"
-					? { resetLayouts: this.config.rounds.map((r) => shuffle(r.big)) }
+					? { resetLayouts: bigWords(this.config).map((word) => shuffle(word)) }
 					: {}),
 			});
 			return this.privateView();
@@ -227,8 +229,8 @@ export class Store {
 						excludedTeams: s.excluded,
 					}
 				: {}),
-			...(s.phase === "BIG_WORD_RESULT" && s.solved
-				? { answer: this.config.rounds[s.round].big }
+		...(s.phase === "BIG_WORD_RESULT" && s.solved
+			? { answer: bigWords(this.config)[s.bigIndex] }
 				: {}),
 			...(s.phase === "WORD_STEAL" || s.phase.startsWith("BIG_WORD")
 				? { eligibleTeams: eligible }
@@ -264,13 +266,17 @@ export class Store {
 				? {
 						anagram: [...s.arrangement].map((letter, i) => ({
 							letter,
-							color:
-								letter === this.config.rounds[s.round].big[i]
+								color:
+									letter === bigWords(this.config)[s.bigIndex][i]
 									? "RED"
 									: "YELLOW",
 						})),
 					}
 				: {}),
+			bigIndex: s.bigIndex,
+			bigTotal: bigWords(this.config).length,
+			bigSolvedCount: Math.min(s.bigIndex + (s.solved ? 1 : 0), bigWords(this.config).length),
+			bigRemaining: Math.max(0, bigWords(this.config).length - s.bigIndex - (s.solved ? 1 : 0)),
 			...(s.phase.startsWith("TIEBREAK")
 				? {
 						tieRound: s.tieRound,
@@ -283,11 +289,12 @@ export class Store {
 		};
 	}
 	privateView() {
+		const privateBig = bigWords(this.config)[this.state.bigIndex];
 		return {
 			...this.publicView(),
 			state: this.state,
-			currentAnswer: target(this.config, this.state),
-			bigAnswer: this.config.rounds[this.state.round].big,
+			currentAnswer: this.state.phase.startsWith("BIG_WORD") ? privateBig : target(this.config, this.state),
+			bigAnswer: privateBig,
 			events: this.events,
 		};
 	}

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — gameplay flow correction
+
+- Big Lingo now uses an independent ordered `bigWords` pool and remains active
+  until solved; opportunities occur after every normal word.
+- Corrected grab-bag progression: green and red first balls end drawing, while
+  only gold as the first ball permits one second draw.
+- Big Lingo exclusions reset per opportunity and persistence journals record the
+  new ruleset and independent arrangements.
+
 ## 1.0.0 — release candidate
 
 Initial implementation merged in PRs #6–#10.

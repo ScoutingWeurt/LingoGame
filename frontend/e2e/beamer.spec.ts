@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+async function waitForControllerPhase(page: import("@playwright/test").Page, phase: string) {
+  await expect.poll(async () => (await (await page.request.get("/api/game/controller")).json()).phase).toBe(phase);
+}
+
 test.describe("publiek beamerscherm", () => {
   test("is publiek toegankelijk en toont permanent scoreboard", async ({ page }) => {
     await page.goto("/beamer");
@@ -36,14 +40,20 @@ test.describe("publiek beamerscherm", () => {
     await page.goto("/presentatie");
     await page.getByLabel("Pincode").fill(process.env.PRESENTER_PIN ?? "1234");
     await page.getByRole("button", { name: "Inloggen" }).click();
-    await expect(page.getByRole("heading", { name: "Kerstballen Lingo" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kerstballen Lingo", exact: true })).toBeVisible();
     page.once("dialog", dialog => dialog.accept());
     const reset = page.getByRole("button", { name: "Spel resetten" });
-    if (await reset.isVisible()) await reset.click();
+    await expect(reset).toBeVisible();
+    await reset.click();
+    await waitForControllerPhase(page, "LOBBY");
     await page.reload();
     const startGame = page.getByRole("button", { name: "Start spel" });
-    if (await startGame.isVisible()) await startGame.click();
+    await expect(startGame).toBeVisible();
+    await startGame.click();
+    await waitForControllerPhase(page, "WORD_READY");
+    await expect(page.getByRole("button", { name: "Start woord" })).toBeVisible();
     await page.getByRole("button", { name: "Start woord" }).click();
+    await waitForControllerPhase(page, "WORD_PLAYING");
     const beamer = await page.context().newPage();
     await beamer.setViewportSize({ width: 1366, height: 768 });
     await beamer.goto("/beamer");

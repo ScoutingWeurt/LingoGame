@@ -7,7 +7,7 @@ for (const [path, heading] of [
 ]) {
 	test(path, async ({ page }) => {
 		await page.goto(path);
-		await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+		await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
 	});
 }
 test("proxied health and websocket", async ({ request }) => {

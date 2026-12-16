@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ScoutingWeurt/LingoGame/actions/workflows/foundation.yml/badge.svg?branch=main)](https://github.com/ScoutingWeurt/LingoGame/actions/workflows/foundation.yml)
 
-A self-hosted, real-time Christmas-themed Lingo gameshow developed by Scouting Weurt. Three teams compete across nine normal words and three long anagrams, with physical buzzer and Christmas-ball rounds. The game operator controls the show from a separate PIN-protected screen; the audience sees a synchronized, read-only projector display.
+A self-hosted, real-time Christmas-themed Lingo gameshow developed by Scouting Weurt. Three teams compete across nine normal words and an independent ordered pool of long anagrams (normally nine), with physical buzzer and Christmas-ball rounds. The game operator controls the show from a separate PIN-protected screen; the audience sees a synchronized, read-only projector display.
 
 The application interface and operator guide are in Dutch.
 
@@ -13,7 +13,7 @@ The five implementation milestones (M01–M05) are merged. Application metadata 
 ## Features
 
 - Three teams, permanent scores, three rounds of four-, five- and six-letter words, five attempts per word and position-based letter feedback.
-- Word stealing, physical green/red/gold ball registration and timed 12–20-letter Big Lingo anagrams.
+- Word stealing, physical green/red/gold ball registration and timed 12–20-letter Big Lingo anagrams. Big Lingo follows its own pool and is offered after every normal word, including the third word and unsuccessful normal words.
 - Separate tiebreaker scores, final winner, score corrections, undo and confirmed reset.
 - Public 16:9 projector view and responsive private presenter interface.
 - Projector layout fills the viewport at common 16:9 resolutions without page

@@ -10,17 +10,17 @@ Dit document is leidend boven eerdere ontwerpen.
 
 ## Grabbelbak
 - Iedere ronde begint met 6 groene, 6 rode en 6 gouden ballen.
-- Na correct normaal woord (ook bij overname) maximaal twee fysieke ballen trekken; geen digitale trekking. Niet meer grabbelen zodra groot Lingo in die ronde geraden is.
+- Na elk correct normaal woord (ook bij overname) maximaal twee fysieke ballen trekken; geen digitale trekking. Als de onafhankelijke Big Lingo-pool is uitgeput wordt de grabbelbak overgeslagen.
 - Groen: zet één nog verkeerd geplaatste letter van het grote woord op de juiste plek; bal blijft uit de bak.
 - Rood: grabbelen stopt direct; bal terugleggen.
-- Goud: geen voordeel; eventueel tweede bal trekken als maximum nog niet bereikt; bal terugleggen.
+- Goud: geen voordeel; alleen een gouden eerste bal geeft recht op precies één tweede trek; bal terugleggen. Groen of rood als eerste bal beëindigt het trekken direct. Geen derde trek.
 
 ## Groot Lingo
-- Eén woord per ronde, 12–20 letters. Alle letters zichtbaar, gehusseld; rood = juiste positie, geel = verkeerde positie.
-- Alleen tussen de drie normale woorden, dus twee mogelijke vertoningen per ronde; niet na het derde normale woord. Standaard 30 seconden, leiding kan 60 kiezen.
-- De volgorde blijft behouden tussen vertoningen behalve door groene bal. Behoud alle letters en eerder correcte posities; voorgesteld algoritme: verwissel twee posities zodat minstens één extra letter correct staat, bereken alle kleuren opnieuw.
-- Verkeerd antwoord: team is voor de rest van de ronde uitgesloten van groot Lingo, niet van normaal Lingo. Reset uitsluiting volgende ronde.
-- Fysieke rode drukknoppen; leiding registreert team/antwoord. Geen hardware-integratie vereist. Pauzeer timer tijdens antwoord, hervat resterende tijd na fout. Correct antwoord 10 punten, eenmaal per ronde; geen volgende vertoning na oplossing.
+- Big Lingo gebruikt een onafhankelijke geordende pool (`bigWords`), normaal negen woorden van 12–20 letters. Het eerste onopgeloste woord blijft actief over meerdere normale woorden en rondes.
+- Na ieder normaal woord volgt een Big Lingo-kans, ook na het derde woord en na een mislukte overname. Alleen een uitgeputte pool slaat een kans over. Standaard 30 seconden; de leiding kan 60 kiezen.
+- Alle letters zijn zichtbaar tijdens de toegestane timer; rood = juiste positie, geel = verkeerde positie. De volgorde blijft behouden behalve door groene bal.
+- Verkeerd antwoord sluit een team alleen voor de huidige kans uit. Bij een nieuwe kans zijn alle drie teams weer beschikbaar. Een opgelost woord levert eenmaal 10 punten en schuift pas voor de volgende kans door naar het volgende poolwoord.
+- Fysieke rode drukknoppen; leiding registreert team/antwoord. Geen hardware-integratie vereist. Pauzeer timer tijdens antwoord, hervat resterende tijd na fout.
 
 ## Eindstand
 - Bij gelijke hoogste score krijgt ieder betrokken team een eigen extra normaal Lingo-woord als beslissingsronde.
@@ -28,5 +28,6 @@ Dit document is leidend boven eerdere ontwerpen.
 ## Geïmplementeerde technische defaults (geen aanvullende bevestigde spelregels)
 - Overname en beantwoording na drukknop: leiding kan expliciet afronden; geen onbevestigde antwoordtimer hardcoderen.
 - Als alle anagramletters al goed staan maar het woord nog niet is geraden, registreer groene bal zonder verdere letterwijziging; geen automatische score.
+- Als alle poolwoorden opgelost zijn, worden resterende grabbelbak- en Big Lingo-kansen veilig overgeslagen.
 - Beslissingsronde: gelijkwaardige reservewoorden van dezelfde lengte, gelijke normale tijd/pogingen, vergelijk behaalde rondepunten afzonderlijk; bij opnieuw gelijkspel herhaal voor de gelijkstaande koplopers. Geen grabbelballen of groot Lingo in beslissingsronde. Bij onvoldoende reservewoorden kiest de leiding expliciet een winnaar uit de gelijkstaande koplopers; er start geen onvolledige beslissingsronde.
 - Definitieve woorden en reservewoorden worden privé geconfigureerd; de repository bevat uitsluitend fictieve testwoorden.
