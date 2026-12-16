@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — configurable game preparation
+
+- Added authenticated Dutch **Spelinstellingen** for rounds, team order,
+  reusable normal-word pools, ordered Big Lingo words and tiebreaker reserves.
+- Starting a game validates the saved draft, selects normal words without
+  replacement and persists the immutable plan and Big Lingo layouts.
+- Editable settings and word pools survive reset and backend/container restart;
+  active-game edits are rejected by the backend.
+
 ## Unreleased — gameplay flow correction
 
 - Big Lingo now uses an independent ordered `bigWords` pool and remains active

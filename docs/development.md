@@ -20,6 +20,13 @@ docker compose -p lingo-dev -f compose.yaml -f compose.dev.yaml up --build
 
 Open http://localhost:8080 (or the configured port). The presenter and beamer are implemented; the dev stack uses Angular's proxy for API and Socket.IO. Source directories are bind-mounted; rebuild when dependencies change. Keep rehearsal, development and live state separate.
 
+Before starting a game, open **Spelinstellingen** at
+`/presentatie/instellingen`. Configure the rounds, word lengths and private
+pools, save the draft, and resolve blocking validation errors. The saved model
+is stored in the Compose data volume; resetting a game keeps the pools and
+settings. Once a game starts, configuration writes are rejected until an
+explicit reset returns to the lobby.
+
 ## Application checks
 
 Run in each of `frontend/` and `backend/`:

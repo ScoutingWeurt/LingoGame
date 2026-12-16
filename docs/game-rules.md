@@ -31,3 +31,10 @@ Dit document is leidend boven eerdere ontwerpen.
 - Als alle poolwoorden opgelost zijn, worden resterende grabbelbak- en Big Lingo-kansen veilig overgeslagen.
 - Beslissingsronde: gelijkwaardige reservewoorden van dezelfde lengte, gelijke normale tijd/pogingen, vergelijk behaalde rondepunten afzonderlijk; bij opnieuw gelijkspel herhaal voor de gelijkstaande koplopers. Geen grabbelballen of groot Lingo in beslissingsronde. Bij onvoldoende reservewoorden kiest de leiding expliciet een winnaar uit de gelijkstaande koplopers; er start geen onvolledige beslissingsronde.
 - Definitieve woorden en reservewoorden worden privé geconfigureerd; de repository bevat uitsluitend fictieve testwoorden.
+# Configurable rehearsal settings
+
+The web-managed configuration can define 3–10 rounds, with three scheduled
+normal words per round and a 4–7 letter length selected independently for each
+round. Team order is either fixed or the documented rotating order. The
+operator-facing settings guide is authoritative for preparing word pools;
+normal words are selected without replacement when a new game starts.

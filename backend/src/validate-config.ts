@@ -7,6 +7,7 @@ const parsed = game.parse(JSON.parse(await readFile(filename, "utf8")));
 const normalLengths = parsed.rounds.flatMap((round) => round.words.map((word) => word.length));
 console.log(`Valid schema-v2 configuration: ${filename}`);
 console.log(`Teams: ${parsed.teams.map((team) => team.name).join(", ")}`);
+console.log(`Rounds: ${parsed.rounds.length} (${parsed.teamOrder ?? "rotating"} team order)`);
 console.log(`Normal word lengths: ${normalLengths.join(", ")}`);
 const configuredBigWords = bigWords(parsed);
 console.log(`Big-word pool: ${configuredBigWords.length} words`);

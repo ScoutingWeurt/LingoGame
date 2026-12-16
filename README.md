@@ -66,6 +66,7 @@ Angular, Angular Material and Tailwind CSS frontend; NestJS and TypeScript backe
 | Engine and state transitions | [Game engine](docs/game-engine.md) · [State machine](docs/game-state-machine.md) |
 | HTTP and WebSocket interface | [API](docs/api.md) |
 | Presenter and projector | [Presenter](docs/presenter.md) · [Beamer](docs/beamer.md) |
+| Game preparation | [Web-managed configuration](docs/configuration.md) |
 | Security | [Authentication](docs/authentication.md) |
 | Installation and development | [Deployment](docs/deployment.md) · [Development](docs/development.md) |
 | Event operation (Dutch) | [Operator manual](docs/handleiding-leiding.md) · [Rehearsal](docs/rehearsal-checklist.md) |
