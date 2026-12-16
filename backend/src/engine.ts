@@ -47,13 +47,28 @@ export function transition(c: Config, s: State, a: Action, now: number, layouts:
  const award = (index: number, points: number, reason: string) => { s.scores[index] += points; s.transactions.push({ team: index, points, reason }); };
  const ready = (tie = false) => { s.phase = tie ? "TIEBREAK_READY" : "WORD_READY"; s.active = tie ? s.tied[s.tieSlot] : (s.round + s.slot) % 3; s.guesses = []; s.hint = target(c, s)?.replace(/(?<=.)./g, "_") ?? ""; s.buzz = null; s.usedSteals = []; s.successful = null; s.draws = 0; s.resultPoints = 0; };
  const nextNormal = () => { if (s.slot < 2) { s.slot++; ready(); } else s.phase = "ROUND_RESULT"; };
+ const persistedLayout = (index: number) => {
+  const word = words[index];
+  requireRule(word !== undefined, "Big Lingo words are exhausted");
+  const layout = layouts[index];
+  requireRule(layout !== undefined && layout.length === word.length, "Missing persisted Big Lingo layout");
+  return layout;
+ };
+ const advanceBigAfterResult = () => {
+  if (s.solved) {
+   s.bigIndex++;
+   s.solved = false;
+   s.arrangement = s.bigIndex < words.length ? persistedLayout(s.bigIndex) : "";
+  }
+  s.bigWinner = null;
+  nextNormal();
+ };
  const prepareBig = () => {
   if (s.bigIndex >= words.length) { nextNormal(); return; }
-  if (s.solved) { s.bigIndex++; s.solved = false; s.arrangement = layouts[s.bigIndex] ?? shuffle(words[s.bigIndex]); }
-  if (!s.arrangement) s.arrangement = layouts[s.bigIndex] ?? shuffle(words[s.bigIndex]);
+  if (!s.arrangement) s.arrangement = persistedLayout(s.bigIndex);
   s.phase = "BIG_WORD_READY"; s.excluded = []; s.buzz = null; s.bigWinner = null; s.resultPoints = 0; halt();
  };
- const round = () => { s.slot = 0; s.bag = { ...c.inventory }; s.excluded = []; ready(); if (!s.arrangement && s.bigIndex < words.length) s.arrangement = layouts[s.bigIndex] ?? shuffle(words[s.bigIndex]); };
+ const round = () => { s.slot = 0; s.bag = { ...c.inventory }; s.excluded = []; ready(); if (!s.arrangement && s.bigIndex < words.length) s.arrangement = persistedLayout(s.bigIndex); };
  const decide = (teams: number[]) => { if (teams.length === 1) { s.winner = teams[0]; s.phase = "GAME_FINISHED"; return; } s.tieRound++; s.tied = teams; s.tieSlot = 0; s.tieScores = [0, 0, 0]; s.shortage = c.reserves.length - s.reserve < teams.length; ready(true); };
  const afterWordResult = () => { if (s.successful !== null && s.bigIndex < words.length) s.phase = "BALL_DRAW"; else prepareBig(); };
  switch (a.type) {
@@ -63,7 +78,7 @@ export function transition(c: Config, s: State, a: Action, now: number, layouts:
     case "WORD_STEAL": s.buzz = null; s.phase = "WORD_RESULT"; return;
     case "WORD_RESULT": afterWordResult(); return;
     case "BALL_DRAW": prepareBig(); return;
-    case "BIG_WORD_RESULT": nextNormal(); return;
+    case "BIG_WORD_RESULT": advanceBigAfterResult(); return;
     case "ROUND_RESULT": if (s.round < 2) { s.round++; round(); } else decide(leaders([0, 1, 2], s.scores)); return;
     case "TIEBREAK_RESULT": if (s.tieSlot + 1 < s.tied.length) { s.tieSlot++; ready(true); } else { s.reserve += s.tied.length; decide(leaders(s.tied, s.tieScores)); } return;
     default: throw new RuleError("Cannot advance");
@@ -91,7 +106,7 @@ export function transition(c: Config, s: State, a: Action, now: number, layouts:
    const colors = feedback(answer, word); s.guesses.push({ word, colors }); s.hint = [...s.hint].map((value, index) => colors[index] === "RED" ? word[index] : value).join(""); if (s.buzz !== null) s.usedSteals.push(s.buzz);
    if (word === answer) { const index = s.buzz ?? s.active; s.successful = index; s.resultPoints = steal ? c.stealPoints : c.points[s.guesses.length - 1]; if (tie) s.tieScores[index] = c.points[s.guesses.length - 1]; else award(index, s.resultPoints, steal ? "steal" : "normal"); halt(); s.phase = tie ? "TIEBREAK_RESULT" : "WORD_RESULT"; }
    else if (steal) { if (s.usedSteals.length >= 2) { s.phase = "WORD_RESULT"; halt(); } }
-   else if (s.guesses.length >= c.attempts) { halt(); s.phase = "WORD_STEAL"; }
+   else if (s.guesses.length >= c.attempts) { halt(); s.phase = tie ? "TIEBREAK_RESULT" : "WORD_STEAL"; }
    s.buzz = null; return;
   }
   case "draw": {

@@ -22,7 +22,7 @@ function fixture() {
 	const run = (a: Action, now = 100) => transition(c, state, a, now, layouts);
 	const advance = () => run({ type: "advance" }),
 		start = () => run({ type: "start" });
-	return { s: state, run, advance, start };
+	return { s: state, run, advance, start, layouts };
 }
 test("strict round configuration", () => {
 	expect(game.safeParse({ ...c, secret: "x" }).success).toBe(false);
@@ -337,6 +337,62 @@ test("independent Big Lingo pool persists unsolved words and advances only after
 	start();
 	expect(s.bigIndex).toBe(1);
 	expect(s.arrangement).not.toBe(firstWord);
+});
+
+test("prepares the next Big Lingo layout before the following green draw", () => {
+	const { s, run, advance, start, layouts } = fixture();
+	advance();
+	start();
+	run({ type: "guess", word: c.rounds[0].words[0] });
+	advance();
+	run({ type: "draw", color: "red" });
+	start();
+	run({ type: "buzz", team: 0 });
+	run({ type: "assess", correct: true });
+	const secondLayout = layouts[1]!;
+	advance();
+	expect(s.bigIndex).toBe(1);
+	expect(s.arrangement).toBe(secondLayout);
+	start();
+	run({ type: "guess", word: c.rounds[0].words[1] });
+	advance();
+	const before = s.arrangement;
+	run({ type: "draw", color: "green" });
+	expect(s.bigIndex).toBe(1);
+	expect(s.arrangement).toBe(green((c.bigWords ?? c.rounds.map((r) => r.big))[1], before));
+});
+
+test("exhausted legacy Big Lingo pool never enters an invalid draw or Big phase", () => {
+	const { bigWords: _ignored, ...legacy } = c as typeof c & { bigWords?: string[] };
+	const layouts = legacy.rounds.map((round) => shuffle(round.big));
+	const s = initial(legacy);
+	s.phase = "BIG_WORD_RESULT";
+	s.round = 0;
+	s.slot = 0;
+	s.bigIndex = legacy.rounds.length - 1;
+	s.solved = true;
+	transition(legacy, s, { type: "advance" }, 100, layouts);
+	expect(s.bigIndex).toBe(legacy.rounds.length);
+	expect(s.phase).toBe("WORD_READY");
+	s.phase = "WORD_RESULT";
+	s.successful = null;
+	transition(legacy, s, { type: "advance" }, 100, layouts);
+	expect(s.phase).toBe("WORD_READY");
+});
+
+test("five failed tiebreaker guesses end in TIEBREAK_RESULT without stealing", () => {
+	const { s, run } = fixture();
+	s.phase = "TIEBREAK_PLAYING";
+	s.reserve = 0;
+	s.tieSlot = 0;
+	s.tied = [0, 1];
+	s.deadline = 100000;
+	const answer = c.reserves[0];
+	for (let i = 0; i < 5; i++) {
+		const suffix = String.fromCharCode(66 + i).repeat(answer.length - 1);
+		run({ type: "guess", word: answer[0] + suffix });
+	}
+	expect(s.phase).toBe("TIEBREAK_RESULT");
 });
 
 test("gold first draw permits one second draw and no third draw", () => {
