@@ -48,11 +48,13 @@ test("presenter can edit, validate and persist a multi-round configuration", asy
   await page.getByLabel("7 letterwoorden", { exact: true }).fill("VAKANTY\nZOMEREN\nREGENBO");
   await page.getByRole("button", { name: "Meerdere woorden toevoegen" }).last().click();
   await expect(page.getByText(/7 letters \(\d+ beschikbaar, \d+ nodig/)).toBeVisible();
+  await expect(page.locator(".round-row select").last().locator("option:checked")).toHaveText("7 letters");
   await page.getByRole("button", { name: "Opslaan" }).click();
   await expect(page.getByText("Opgeslagen.")).toBeVisible();
   await page.reload();
   expect(await page.locator(".round-row select").count()).toBeGreaterThanOrEqual(4);
-  await expect(page.locator(".round-row select").last().locator("option:checked")).toHaveText("7 letters");
+  const persisted = await page.request.get("/api/config").then(async response => await response.json() as { config: { rounds: { length: number }[] } });
+  expect(persisted.config.rounds.slice(-4).map(round => Number(round.length))).toEqual([4, 5, 6, 7]);
   await expect(page.getByRole("textbox", { name: "VAKANTY" }).first()).toHaveValue("VAKANTY");
 });
 
