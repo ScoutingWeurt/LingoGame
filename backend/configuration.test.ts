@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { game } from "./src/settings";
-import { fromBootstrap, normalizeEditable, toEngineConfig, validateEditable } from "./src/configuration";
+import { ConfigurationRepository, fromBootstrap, normalizeEditable, toEngineConfig, validateEditable } from "./src/configuration";
 import { Store } from "./src/store";
 
 const bootstrap = game.parse(JSON.parse(readFileSync(new URL("../config/game.example.json", import.meta.url), "utf8")));
@@ -49,4 +49,14 @@ test("persists the selected normal plan and Big Lingo layouts when a game starts
 	const reopened = await Store.open(bootstrap, dir);
 	expect(reopened.config.rounds.flatMap((round) => round.words)).toEqual(selected.rounds.flatMap((round) => round.words));
 	expect(reopened.state.phase).toBe("WORD_READY");
+});
+
+test("serializes concurrent configuration updates using revisions", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "lingo-config-concurrent-"));
+	const repository = new ConfigurationRepository(dir, bootstrap);
+	await repository.load();
+	const draft = fromBootstrap(bootstrap);
+	const results = await Promise.allSettled([repository.update(0, draft), repository.update(0, draft)]);
+	expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+	expect(repository.snapshot().revision).toBe(1);
 });

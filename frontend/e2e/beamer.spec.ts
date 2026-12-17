@@ -4,6 +4,18 @@ async function waitForControllerPhase(page: import("@playwright/test").Page, pha
   await expect.poll(async () => (await (await page.request.get("/api/game/controller")).json()).phase).toBe(phase);
 }
 
+async function controller(page: import("@playwright/test").Page) {
+  return (await (await page.request.get("/api/game/controller")).json()) as { currentAnswer?: string; guesses?: { word: string; colors: string[] }[] };
+}
+function guessWithYellow(answer: string) {
+  for (let first = 1; first < answer.length; first++) for (let second = first + 1; second < answer.length; second++) {
+    if (answer[first] === answer[second]) continue;
+    const letters = [...answer]; [letters[first], letters[second]] = [letters[second], letters[first]];
+    return letters.join("");
+  }
+  return answer;
+}
+
 test.describe("publiek beamerscherm", () => {
   test("is publiek toegankelijk en toont permanent scoreboard", async ({ page }) => {
     await page.goto("/beamer");
@@ -54,21 +66,23 @@ test.describe("publiek beamerscherm", () => {
     await expect(page.getByRole("button", { name: "Start woord" })).toBeVisible();
     await page.getByRole("button", { name: "Start woord" }).click();
     await waitForControllerPhase(page, "WORD_PLAYING");
+    const answer = (await controller(page)).currentAnswer!;
     const beamer = await page.context().newPage();
     await beamer.setViewportSize({ width: 1366, height: 768 });
     await beamer.goto("/beamer");
     await expect(beamer.locator(".grid-row")).toHaveCount(5);
     await expect(beamer.locator(".grid-cell")).toHaveCount(20);
-    await page.getByLabel("Antwoord").fill("ZAAR");
+    await page.getByLabel("Antwoord").fill(guessWithYellow(answer));
     const submit = page.getByRole("button", { name: "Antwoord indienen" });
     await expect(submit).toBeEnabled();
     await submit.click();
     const guessedRow = beamer.locator(".grid-row").first();
     await expect(guessedRow.locator(".grid-cell")).toHaveCount(4);
-    await expect(guessedRow.locator(".grid-cell")).toHaveText(["Z", "A", "A", "R"]);
-    await expect(guessedRow.locator(".RED")).toHaveCount(2);
-    await expect(guessedRow.locator(".NEUTRAL")).toHaveCount(1);
-    await expect(guessedRow.locator(".YELLOW")).toHaveCount(1);
+    const feedback = (await controller(page)).guesses?.[0];
+    await expect(guessedRow.locator(".grid-cell")).toHaveText([...feedback!.word]);
+    for (const color of ["RED", "YELLOW", "NEUTRAL"]) {
+      await expect(guessedRow.locator(`.${color}`)).toHaveCount(feedback!.colors.filter((value) => value === color).length);
+    }
     const tileGeometry = await guessedRow.locator(".grid-cell").evaluateAll((tiles) => tiles.map((tile) => {
       const tileRect = tile.getBoundingClientRect();
       const letterRect = tile.querySelector<HTMLElement>(".tile-letter")!.getBoundingClientRect();
@@ -86,7 +100,7 @@ test.describe("publiek beamerscherm", () => {
       expect(geometry.letter.top).toBeGreaterThanOrEqual(geometry.tile.top);
       expect(geometry.letter.bottom).toBeLessThanOrEqual(geometry.tile.bottom);
     }
-    const yellowGeometry = tileGeometry[3];
+    const yellowGeometry = tileGeometry[(feedback!.colors.findIndex((color) => color === "YELLOW"))];
     expect(yellowGeometry.marker).toBeDefined();
     expect(Math.abs((yellowGeometry.marker!.left + yellowGeometry.marker!.width / 2) - (yellowGeometry.tile.left + yellowGeometry.tile.width / 2))).toBeLessThan(1);
     expect(Math.abs((yellowGeometry.marker!.top + yellowGeometry.marker!.height / 2) - (yellowGeometry.tile.top + yellowGeometry.tile.height / 2))).toBeLessThan(1);

@@ -24,11 +24,20 @@ returns to the lobby without deleting saved pools; the next start creates a
 new random normal-word plan. The configuration remains authoritative after a
 restart and container recreation.
 
+Capacity is calculated as three normal words for every configured round. A
+four-round schedule therefore needs twelve selected normal words (with each
+length pool satisfying its own count). Big Lingo recommends `rounds × 3`
+entries, but a smaller non-empty ordered pool is allowed and is exhausted
+safely. Reserve words must be distinct and use one common supported length.
+
 ## Bootstrap migration
 
-On first startup, schema-v2 `GAME_CONFIG` is imported into the editable model.
+On a clean v1.1.0 installation, schema-v2 `GAME_CONFIG` is imported into the
+editable model.
 Subsequent startups use `/data/game-config.json`; changing the read-only JSON
 does not overwrite web-managed settings. Back up both the editable file and
 the game journal before replacing a rehearsal configuration. If a journal was
 created with an incompatible ruleset, the backend fails safely and requires an
 explicit new state directory; it never deletes the old data automatically.
+Pre-v1.1.0 journals are not a supported migration source; preserve them as a
+backup and initialize a clean v1.1.0 data volume explicitly.

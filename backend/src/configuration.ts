@@ -110,6 +110,7 @@ type Saved = { revision: number; config: EditableConfig };
 export class ConfigurationRepository {
 	private saved!: Saved;
 	private readonly path: string;
+	private updateChain = Promise.resolve();
 	constructor(private readonly directory: string, private readonly bootstrap: Config) { this.path = join(directory, "game-config.json"); }
 	async load() {
 		await mkdir(this.directory, { recursive: true });
@@ -123,13 +124,24 @@ export class ConfigurationRepository {
 	}
 	snapshot() { return { revision: this.saved.revision, config: this.saved.config, validation: validateEditable(this.saved.config) }; }
 	async update(revision: number, input: unknown) {
-		if (revision !== this.saved.revision) throw new Error("Configuration revision is stale");
-		const config = normalizeEditable(input);
-		this.saved = { revision: revision + 1, config };
-		await this.persist();
-		return this.snapshot();
+		const operation = this.updateChain.then(async () => {
+			if (revision !== this.saved.revision) throw new Error("Configuration revision is stale");
+			const config = normalizeEditable(input);
+			const previous = this.saved;
+			this.saved = { revision: revision + 1, config };
+			try {
+				await this.persist();
+			} catch (error) {
+				this.saved = previous;
+				throw error;
+			}
+			return this.snapshot();
+		});
+		this.updateChain = operation.then(() => undefined, () => undefined);
+		return operation;
 	}
 	engineConfig() { return toEngineConfig(this.saved.config, this.bootstrap); }
+	async selectEngineConfig() { await this.updateChain; return this.engineConfig(); }
 	private async persist() {
 		const temporary = `${this.path}.tmp`;
 		await writeFile(temporary, JSON.stringify(this.saved), { mode: 0o600, flush: true });
