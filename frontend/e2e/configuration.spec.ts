@@ -45,10 +45,10 @@ test("presenter can edit, validate and persist a multi-round configuration", asy
   }
   const roundSelects = page.locator(".round-row select");
   await roundSelects.last().selectOption({ label: "7 letters" });
+  await expect(roundSelects.last().locator("option:checked")).toHaveText("7 letters");
   await page.getByLabel("7 letterwoorden", { exact: true }).fill("VAKANTY\nZOMEREN\nREGENBO");
   await page.getByRole("button", { name: "Meerdere woorden toevoegen" }).last().click();
   await expect(page.getByText(/7 letters \(\d+ beschikbaar, \d+ nodig/)).toBeVisible();
-  await expect(page.locator(".round-row select").last().locator("option:checked")).toHaveText("7 letters");
   await page.getByRole("button", { name: "Opslaan" }).click();
   await expect(page.getByText("Opgeslagen.")).toBeVisible();
   await page.reload();
