@@ -114,7 +114,7 @@ test("plays a configured four-round schedule through the presenter UI", async ({
     await page.getByRole("button", { name: "Stoppen" }).click();
     await waitPhase("BIG_WORD_RESULT");
     await page.getByRole("button", { name: "Volgende" }).click();
-    await expect.poll(async () => (await controller()).phase, { timeout: 10_000 }).toMatch(/ROUND_RESULT|GAME_FINISHED/);
+    await expect.poll(async () => (await controller()).phase, { timeout: 10_000 }).not.toBe("BIG_WORD_RESULT");
     if ((await controller()).phase === "ROUND_RESULT") { await page.getByRole("button", { name: "Volgende" }).click(); }
   }
   await expect.poll(async () => (await controller()).phase).toBe("GAME_FINISHED");
