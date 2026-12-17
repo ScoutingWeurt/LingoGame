@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 async function controller(page: import("@playwright/test").Page) {
-  return (await (await page.request.get("/api/game/controller")).json()) as { phase: string; currentAnswer?: string };
+  return (await (await page.request.get("/api/game/controller")).json()) as { phase: string; revision: number; currentAnswer?: string };
 }
 function guessWithYellow(answer: string) {
   for (let first = 1; first < answer.length; first++) for (let second = first + 1; second < answer.length; second++) {
@@ -23,9 +23,11 @@ test("presenter and public beamer stay synchronized through a representative gam
   await presenter.getByRole("button", { name: "Inloggen" }).click();
   await expect(presenter.getByRole("heading", { name: "Kerstballen Lingo" })).toBeVisible();
 
+  const beforeReset = await controller(presenter);
   const reset = presenter.getByRole("button", { name: "Spel resetten" });
   presenter.once("dialog", dialog => dialog.accept());
   await reset.click();
+  await expect.poll(async () => (await controller(presenter)).revision).toBeGreaterThan(beforeReset.revision);
   await presenter.reload();
   await expect(presenter.getByRole("button", { name: "Start spel" })).toBeVisible();
   await presenter.getByRole("button", { name: "Start spel" }).click();

@@ -53,10 +53,12 @@ test.describe("publiek beamerscherm", () => {
     await page.getByLabel("Pincode").fill(process.env.PRESENTER_PIN ?? "1234");
     await page.getByRole("button", { name: "Inloggen" }).click();
     await expect(page.getByRole("heading", { name: "Kerstballen Lingo", exact: true })).toBeVisible();
+    const beforeReset = await page.request.get("/api/game/controller").then(async response => await response.json() as { revision: number });
     page.once("dialog", dialog => dialog.accept());
     const reset = page.getByRole("button", { name: "Spel resetten" });
     await expect(reset).toBeVisible();
     await reset.click();
+    await expect.poll(async () => (await (await page.request.get("/api/game/controller")).json()).revision).toBeGreaterThan(beforeReset.revision);
     await waitForControllerPhase(page, "LOBBY");
     await page.reload();
     const startGame = page.getByRole("button", { name: "Start spel" });
