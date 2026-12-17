@@ -6,7 +6,7 @@ test("rejects invalid ports and unsupported config versions", () => {
 	expect(environment.safeParse({ PORT: 65536 }).success).toBe(false);
 	expect(game.safeParse({ schemaVersion: 3, rounds: [] }).success).toBe(false);
 });
-test("accepts an independent nine-word Big Lingo pool and rejects short pools", () => {
+test("accepts an independent pool smaller than the recommended capacity", () => {
 	expect(c.bigWords?.length).toBeGreaterThanOrEqual(9);
-	expect(game.safeParse({ ...c, bigWords: c.bigWords?.slice(0, 3) }).success).toBe(false);
+	expect(game.safeParse({ ...c, bigWords: c.bigWords?.slice(0, 3) }).success).toBe(true);
 });

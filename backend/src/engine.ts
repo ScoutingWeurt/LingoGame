@@ -45,7 +45,8 @@ export function transition(c: Config, s: State, a: Action, now: number, layouts:
  const playing = phase === "WORD_PLAYING" || phase === "BIG_WORD_PLAYING" || phase === "TIEBREAK_PLAYING";
  const halt = () => { s.deadline = null; s.remaining = 0; };
  const award = (index: number, points: number, reason: string) => { s.scores[index] += points; s.transactions.push({ team: index, points, reason }); };
- const ready = (tie = false) => { s.phase = tie ? "TIEBREAK_READY" : "WORD_READY"; s.active = tie ? s.tied[s.tieSlot] : (s.round + s.slot) % 3; s.guesses = []; s.hint = target(c, s)?.replace(/(?<=.)./g, "_") ?? ""; s.buzz = null; s.usedSteals = []; s.successful = null; s.draws = 0; s.resultPoints = 0; };
+ const scheduledTeam = (round: number, slot: number) => c.teamOrder === "fixed" ? slot % 3 : (round + slot) % 3;
+ const ready = (tie = false) => { s.phase = tie ? "TIEBREAK_READY" : "WORD_READY"; s.active = tie ? s.tied[s.tieSlot] : scheduledTeam(s.round, s.slot); s.guesses = []; s.hint = target(c, s)?.replace(/(?<=.)./g, "_") ?? ""; s.buzz = null; s.usedSteals = []; s.successful = null; s.draws = 0; s.resultPoints = 0; };
  const nextNormal = () => { if (s.slot < 2) { s.slot++; ready(); } else s.phase = "ROUND_RESULT"; };
  const persistedLayout = (index: number) => {
   const word = words[index];
@@ -79,7 +80,7 @@ export function transition(c: Config, s: State, a: Action, now: number, layouts:
     case "WORD_RESULT": afterWordResult(); return;
     case "BALL_DRAW": prepareBig(); return;
     case "BIG_WORD_RESULT": advanceBigAfterResult(); return;
-    case "ROUND_RESULT": if (s.round < 2) { s.round++; round(); } else decide(leaders([0, 1, 2], s.scores)); return;
+    case "ROUND_RESULT": if (s.round < c.rounds.length - 1) { s.round++; round(); } else decide(leaders([0, 1, 2], s.scores)); return;
     case "TIEBREAK_RESULT": if (s.tieSlot + 1 < s.tied.length) { s.tieSlot++; ready(true); } else { s.reserve += s.tied.length; decide(leaders(s.tied, s.tieScores)); } return;
     default: throw new RuleError("Cannot advance");
    }

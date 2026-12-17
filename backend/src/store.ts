@@ -13,6 +13,7 @@ import {
 } from "./engine.js";
 import type { State } from "./engine.js";
 import type { Config } from "./settings.js";
+import { game as gameConfig } from "./settings.js";
 export const command = z.strictObject({
 	id: z.uuid(),
 	revision: z.number().int().nonnegative(),
@@ -22,11 +23,12 @@ export const command = z.strictObject({
 const event = command.extend({
 	at: z.number().int().nonnegative(),
 	resetLayouts: z.array(z.string()).optional(),
+	selectedConfig: z.unknown().optional(),
 });
 type Entry = z.infer<typeof event>;
 const journal = z.union([
-	z.strictObject({ version: z.literal(1), config: z.string(), layouts: z.array(z.string()), events: z.array(event) }),
-	z.strictObject({ version: z.literal(2), ruleset: z.literal("independent-big-pool-v1"), config: z.string(), layouts: z.array(z.string()), events: z.array(event) }),
+	z.strictObject({ version: z.literal(1), config: z.string(), layouts: z.array(z.string()), events: z.array(event), gameConfig: z.unknown().optional() }),
+	z.strictObject({ version: z.literal(2), ruleset: z.literal("independent-big-pool-v1"), config: z.string(), layouts: z.array(z.string()), events: z.array(event), gameConfig: z.unknown().optional() }),
 ]);
 export class Store {
 	state: State;
@@ -37,12 +39,15 @@ export class Store {
 	private chain = Promise.resolve();
 	onUpdate = () => {};
 	private constructor(
-		readonly config: Config,
+		baseConfig: Config,
 		private path: string,
 		private clock: () => number,
+		private readonly selectConfig?: () => Promise<Config>,
 	) {
-		this.state = initial(config);
+		this.config = baseConfig;
+		this.state = initial(baseConfig);
 	}
+	config: Config;
 	get revision() {
 		return this.events.length;
 	}
@@ -51,8 +56,8 @@ export class Store {
 			.update(JSON.stringify(this.config))
 			.digest("hex");
 	}
-	static async open(c: Config, dir: string, clock = Date.now) {
-		const store = new Store(c, join(dir, "game-state.json"), clock);
+	static async open(c: Config, dir: string, clock = Date.now, selectConfig?: () => Promise<Config>) {
+		const store = new Store(c, join(dir, "game-state.json"), clock, selectConfig);
 		let raw: string;
 		try {
 			raw = await readFile(store.path, "utf8");
@@ -64,6 +69,7 @@ export class Store {
 			return store;
 		}
 		const data = journal.parse(JSON.parse(raw));
+		if (data.gameConfig) store.config = gameConfig.parse(data.gameConfig);
 		if (data.config !== store.fingerprint)
 			throw Error("Game configuration changed");
 		store.layouts = data.layouts;
@@ -91,12 +97,15 @@ export class Store {
 		});
 	}
 	private apply(e: Entry) {
-		if (e.action.type === "reset") {
-			if (!e.resetLayouts) throw Error("Missing reset permutations");
+		if (e.selectedConfig) this.config = gameConfig.parse(e.selectedConfig);
+		if (e.resetLayouts) {
 			this.validateLayouts(e.resetLayouts);
+			this.layouts = e.resetLayouts;
+			this.originalLayouts = e.resetLayouts;
+		}
+		if (e.action.type === "reset") {
 			return initial(this.config);
 		}
-		if (e.resetLayouts) throw Error("Unexpected reset permutations");
 		if (e.action.type === "undo") {
 			const previous = this.past.at(-1);
 			if (!previous) throw new RuleError("Nothing to undo");
@@ -117,7 +126,8 @@ export class Store {
 				version: 2,
 				ruleset: "independent-big-pool-v1",
 				config: this.fingerprint,
-				layouts: this.originalLayouts,
+				gameConfig: this.config,
+				layouts: this.layouts,
 				events,
 			}),
 			{ mode: 0o600, flush: true },
@@ -125,19 +135,28 @@ export class Store {
 		await rename(tmp, this.path);
 	}
 	private commit(e: Entry, next: State) {
-			if (e.resetLayouts) {
-			this.layouts = e.resetLayouts;
-			this.past = [];
-		} else if (e.action.type === "undo") this.past.pop();
+			if (e.resetLayouts) this.layouts = e.resetLayouts;
+			if (e.action.type === "reset") this.past = [];
+			else if (e.action.type === "undo") this.past.pop();
 		else this.past.push({ state: this.state, at: e.at });
 		this.events.push(e);
 		this.state = next;
 	}
 	private async append(e: Entry) {
-		const next = this.apply(e);
-		await this.save([...this.events, e]);
-		this.commit(e, next);
-		this.onUpdate();
+		const previousConfig = this.config;
+		const previousLayouts = this.layouts;
+		const previousOriginalLayouts = this.originalLayouts;
+		try {
+			const next = this.apply(e);
+			await this.save([...this.events, e]);
+			this.commit(e, next);
+			this.onUpdate();
+		} catch (error) {
+			this.config = previousConfig;
+			this.layouts = previousLayouts;
+			this.originalLayouts = previousOriginalLayouts;
+			throw error;
+		}
 	}
 	private enqueue<T>(job: () => Promise<T>) {
 		const p = this.chain.then(job);
@@ -175,14 +194,25 @@ export class Store {
 			}
 			if (cmd.revision !== this.revision || cmd.action.type === "expire")
 				throw new RuleError("Stale revision or reserved command");
+			const selectedConfig = cmd.action.type === "advance" && this.state.phase === "LOBBY"
+				? await this.selectConfig?.()
+				: undefined;
+			const effectiveConfig = selectedConfig ?? this.config;
 			await this.append({
 				...cmd,
 				at: now,
-				...(cmd.action.type === "reset"
-					? { resetLayouts: bigWords(this.config).map((word) => shuffle(word)) }
+				...(selectedConfig ? { selectedConfig } : {}),
+				...(selectedConfig
+					? { resetLayouts: bigWords(effectiveConfig).map((word) => shuffle(word)) }
 					: {}),
 			});
 			return this.privateView();
+		});
+	}
+	updateConfiguration<T>(operation: () => Promise<T>) {
+		return this.enqueue(async () => {
+			if (this.state.phase !== "LOBBY") throw new RuleError("De configuratie is vergrendeld zodra het spel is gestart");
+			return operation();
 		});
 	}
 	publicView() {
@@ -206,6 +236,7 @@ export class Store {
 			revision: this.revision,
 			phase: s.phase,
 			round: s.round + 1,
+			roundsTotal: this.config.rounds.length,
 			wordNumber: s.slot + 1,
 			teams: this.config.teams.map((t, i) => ({ ...t, score: s.scores[i] })),
 			active: s.active,

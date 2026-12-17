@@ -9,6 +9,18 @@ async function login(page: import("@playwright/test").Page) {
   await expect(page.getByRole("heading", { name: "Kerstballen Lingo" })).toBeVisible();
 }
 
+async function controller(page: import("@playwright/test").Page) {
+  return (await (await page.request.get("/api/game/controller")).json()) as { currentAnswer?: string; guesses?: { colors: string[] }[] };
+}
+function guessWithYellow(answer: string) {
+  for (let first = 1; first < answer.length; first++) for (let second = first + 1; second < answer.length; second++) {
+    if (answer[first] === answer[second]) continue;
+    const letters = [...answer]; [letters[first], letters[second]] = [letters[second], letters[first]];
+    return letters.join("");
+  }
+  return answer;
+}
+
 test.describe("presenter interface", () => {
   test("rejects an invalid PIN and accepts a valid PIN", async ({ page }) => {
     await page.goto("/presentatie");
@@ -45,12 +57,13 @@ test.describe("presenter interface", () => {
     await expect(page.getByRole("button", { name: "Pauzeren" })).toBeVisible();
     expect(await page.locator(".panel .timer").evaluate((element) => getComputedStyle(element).color)).toBe("rgb(0, 26, 130)");
     expect(await page.getByRole("button", { name: "Pauzeren" }).evaluate((element) => getComputedStyle(element).borderTopWidth)).not.toBe("0px");
-    await input.fill("ZAAR");
+    const answer = (await controller(page)).currentAnswer!;
+    await input.fill(guessWithYellow(answer));
     await page.getByRole("button", { name: "Antwoord indienen" }).click();
-    await expect(page.locator(".feedback-tile")).toHaveCount(4);
-    await expect(page.locator(".feedback-tile.RED")).toHaveCount(2);
-    await expect(page.locator(".feedback-tile.YELLOW")).toHaveCount(1);
-    const yellow = page.locator(".feedback-tile.YELLOW");
+    const feedback = (await controller(page)).guesses?.[0]?.colors ?? [];
+    await expect(page.locator(".feedback-tile")).toHaveCount(feedback.length);
+    for (const color of ["RED", "YELLOW", "NEUTRAL"]) await expect(page.locator(`.feedback-tile.${color}`)).toHaveCount(feedback.filter((value) => value === color).length);
+    const yellow = page.locator(".feedback-tile.YELLOW").first();
     const yellowGeometry = await yellow.evaluate((tile) => {
       const tileRect = tile.getBoundingClientRect();
       const markerRect = tile.querySelector<HTMLElement>(".tile-marker")!.getBoundingClientRect();

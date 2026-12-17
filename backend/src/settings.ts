@@ -26,10 +26,11 @@ export const game = z
 	.strictObject({
 		schemaVersion: z.literal(2),
 		teams: z.array(team).length(3),
-		rounds: z.array(round).length(3),
+		rounds: z.array(round).min(3).max(10),
+		teamOrder: z.enum(["fixed", "rotating"]).default("rotating"),
 		// Independent Big Lingo pool. Legacy files may omit this and use rounds[].big.
-		bigWords: z.array(word.min(12).max(20)).min(9).optional(),
-		reserves: z.array(word.min(4).max(6)),
+		bigWords: z.array(word.min(12).max(20)).min(1).optional(),
+	reserves: z.array(word.min(4).max(7)),
 		normalSeconds: z.literal(180),
 		attempts: z.literal(5),
 		bigSeconds: z.union([z.literal(30), z.literal(60)]),
@@ -50,8 +51,8 @@ export const game = z
 		}),
 	})
 	.refine(
-		(c) => c.rounds.every((r, i) => r.words.every((w) => w.length === 4 + i)),
-		"Incorrect round word length",
+		(c) => c.rounds.every((r) => r.words.every((w) => w.length >= 4 && w.length <= 7)),
+		"Normal words must contain 4 to 7 letters",
 	)
 	.refine(
 		(c) => new Set(c.teams.map((t) => t.name)).size === 3,
@@ -65,6 +66,11 @@ export const game = z
 		const words = [...c.rounds.flatMap((r) => r.words), ...(c.bigWords ?? c.rounds.map((r) => r.big)), ...c.reserves];
 		return words.length === new Set(words).size;
 	}, "Repeated word")
-	.refine((c) => new Set(c.bigWords ?? c.rounds.map((r) => r.big)).size === (c.bigWords ?? c.rounds.map((r) => r.big)).length, "Duplicate Big Lingo word")
+	.refine((c) => {
+		// With an independent pool, the legacy per-round `big` field is only a
+		// compatibility fallback and may repeat when the editable pool is short.
+		const values = c.bigWords ?? c.rounds.map((r) => r.big);
+		return new Set(values).size === values.length;
+	}, "Duplicate Big Lingo word")
 	.refine((c) => (c.bigWords ?? c.rounds.map((r) => r.big)).length >= 1, "At least one Big Lingo word is required");
 export type Config = z.infer<typeof game>;
