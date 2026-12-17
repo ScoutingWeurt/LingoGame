@@ -20,9 +20,10 @@ test("imports bootstrap configuration and reports the editable capacity", () => 
 
 test("normalizes editable words and team names", () => {
 	const editable = fromBootstrap(bootstrap);
-	const normalized = normalizeEditable({ ...editable, teams: editable.teams.map((team) => ({ ...team, name: ` ${team.name.toLowerCase()} ` })), bigWords: editable.bigWords.map((word) => ` ${word.toLowerCase()} `) });
+	const normalized = normalizeEditable({ ...editable, teams: editable.teams.map((team) => ({ ...team, name: ` ${team.name.toLowerCase()} ` })), rounds: editable.rounds.map((round) => ({ length: String(round.length) })), bigWords: editable.bigWords.map((word) => ` ${word.toLowerCase()} `) });
 	expect(normalized.teams[0].name).toBe("rood");
 	expect(normalized.bigWords[0]).toBe(editable.bigWords[0]);
+	expect(normalized.rounds[0].length).toBe(4);
 });
 
 test("selects distinct normal words across repeated lengths", () => {

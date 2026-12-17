@@ -27,9 +27,11 @@ export function normalizeEditable(value: unknown): EditableConfig {
 	const candidate = value as Partial<EditableConfig>;
 	const normalWords = Object.fromEntries(Object.entries(candidate.normalWords ?? {}).map(([length, words]) => [length, (words ?? []).map(normalized)]));
 	const teams = (candidate.teams ?? []).map((team) => ({ ...team, name: team.name.trim(), color: team.color.toUpperCase() }));
+	const rounds = (candidate.rounds ?? []).map((round) => ({ length: Number(round.length) }));
 	return editableConfig.parse({
 		...candidate,
 		teams,
+		rounds,
 		normalWords,
 		bigWords: (candidate.bigWords ?? []).map(normalized),
 		reserves: (candidate.reserves ?? []).map(normalized),
