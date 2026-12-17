@@ -44,6 +44,7 @@ test("presenter can edit, validate and persist a multi-round configuration", asy
     await page.getByRole("button", { name: "Ronde toevoegen" }).click();
   }
   const roundSelects = page.locator(".round-row select");
+  await expect(roundSelects).toHaveCount(4);
   await roundSelects.last().selectOption({ label: "7 letters" });
   await expect(roundSelects.last().locator("option:checked")).toHaveText("7 letters");
   await page.getByLabel("7 letterwoorden", { exact: true }).fill("VAKANTY\nZOMEREN\nREGENBO");
@@ -73,6 +74,7 @@ test("plays a configured four-round schedule through the presenter UI", async ({
   original = await page.request.get("/api/config").then(async response => await response.json() as { revision: number; config: unknown });
   if (await page.locator(".round-row select").count() < 4) await page.getByRole("button", { name: "Ronde toevoegen" }).click();
   const rounds = page.locator(".round-row select");
+  await expect(rounds).toHaveCount(4);
   for (const [index, label] of ["5 letters", "5 letters", "6 letters", "7 letters"].entries()) await rounds.nth(index).selectOption({ label });
   await page.getByLabel("5 letterwoorden", { exact: true }).fill("KERST\nSNEEU\nLICHT");
   await page.getByRole("button", { name: "Meerdere woorden toevoegen" }).nth(1).click();
