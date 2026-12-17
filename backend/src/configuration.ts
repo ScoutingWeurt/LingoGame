@@ -74,6 +74,7 @@ export function validateEditable(config: EditableConfig): ValidationSummary {
 	if (config.bigWords.length < config.rounds.length * 3) issues.push({ path: "bigWords", message: `Er zijn ${config.bigWords.length} van de ${config.rounds.length * 3} aanbevolen Groot Lingo-woorden.`, blocking: false });
 	if (config.reserves.length && new Set(config.reserves.map((word) => word.length)).size > 1) issues.push({ path: "reserves", message: "Reservewoorden moeten dezelfde lengte hebben.", blocking: true });
 	if (!unique(config.reserves)) issues.push({ path: "reserves", message: "Reservewoorden moeten uniek zijn.", blocking: true });
+	if (config.reserves.length < 2) issues.push({ path: "reserves", message: "Er zijn minder dan twee reservewoorden beschikbaar; een tiebreaker kan onvoldoende woorden hebben.", blocking: false });
 	const all = [...Object.values(config.normalWords).flat(), ...config.bigWords, ...config.reserves];
 	if (!unique(all)) issues.push({ path: "words", message: "Een woord komt in meerdere pools voor.", blocking: true });
 	return { valid: !issues.some((issue) => issue.blocking), issues, required, available, recommendedBig: config.rounds.length * 3 };

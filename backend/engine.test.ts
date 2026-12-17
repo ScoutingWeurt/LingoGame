@@ -263,7 +263,8 @@ test("broadcast projection hides future answers, layouts and controller history"
 test("confirmed reset is durable, idempotent and isolates undo history", async () => {
 	const dir = await mkdtemp(join(tmpdir(), "lingo-reset-"));
 	try {
-		let store = await Store.open(c, dir, () => 100);
+		let selections = 0;
+		let store = await Store.open(c, dir, () => 100, async () => { selections++; return c; });
 		const send = (action: Action) =>
 			store.execute({ id: randomUUID(), revision: store.revision, action });
 		await send({ type: "advance" });
@@ -290,6 +291,7 @@ test("confirmed reset is durable, idempotent and isolates undo history", async (
 			store.execute({ ...cmd, action: { type: "reset" } }),
 		).rejects.toThrow();
 		await store.execute(cmd);
+		expect(selections).toBe(1);
 		expect(store.state).toEqual(initial(c));
 		store = await Store.open(c, dir, () => 100);
 		await store.execute(cmd);

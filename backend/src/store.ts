@@ -39,7 +39,7 @@ export class Store {
 	private chain = Promise.resolve();
 	onUpdate = () => {};
 	private constructor(
-		private baseConfig: Config,
+		baseConfig: Config,
 		private path: string,
 		private clock: () => number,
 		private readonly selectConfig?: () => Promise<Config>,
@@ -104,7 +104,6 @@ export class Store {
 			this.originalLayouts = e.resetLayouts;
 		}
 		if (e.action.type === "reset") {
-			if (!e.resetLayouts) throw Error("Missing reset permutations");
 			return initial(this.config);
 		}
 		if (e.action.type === "undo") {
@@ -197,17 +196,23 @@ export class Store {
 				throw new RuleError("Stale revision or reserved command");
 			const selectedConfig = cmd.action.type === "advance" && this.state.phase === "LOBBY"
 				? await this.selectConfig?.()
-				: cmd.action.type === "reset" ? await this.selectConfig?.() ?? this.baseConfig : undefined;
+				: undefined;
 			const effectiveConfig = selectedConfig ?? this.config;
 			await this.append({
 				...cmd,
 				at: now,
 				...(selectedConfig ? { selectedConfig } : {}),
-				...(selectedConfig || cmd.action.type === "reset"
+				...(selectedConfig
 					? { resetLayouts: bigWords(effectiveConfig).map((word) => shuffle(word)) }
 					: {}),
 			});
 			return this.privateView();
+		});
+	}
+	updateConfiguration<T>(operation: () => Promise<T>) {
+		return this.enqueue(async () => {
+			if (this.state.phase !== "LOBBY") throw new RuleError("De configuratie is vergrendeld zodra het spel is gestart");
+			return operation();
 		});
 	}
 	publicView() {
