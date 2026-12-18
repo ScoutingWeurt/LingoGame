@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — configurable game preparation
+## v1.1.0 feature set — merged 2026-12-17 (not a release tag)
 
 - Added authenticated Dutch **Spelinstellingen** for rounds, team order,
   reusable normal-word pools, ordered Big Lingo words and tiebreaker reserves.
@@ -8,8 +8,10 @@
   replacement and persists the immutable plan and Big Lingo layouts.
 - Editable settings and word pools survive reset and backend/container restart;
   active-game edits are rejected by the backend.
+- Reset preserves configuration without sampling new words; settings writes and game starts are serialized.
+- Added repeated-length, two-game replay and 5/5/6/7 four-round browser coverage. [PR #19](https://github.com/ScoutingWeurt/LingoGame/pull/19).
 
-## Unreleased — gameplay flow correction
+## v1.0.0 gameplay flow correction — merged (#18)
 
 - Big Lingo now uses an independent ordered `bigWords` pool and remains active
   until solved; opportunities occur after every normal word.
@@ -22,7 +24,7 @@
 
 Initial implementation merged in PRs #6–#10.
 
-### Unreleased projector fix
+### Projector improvements
 
 - The `/beamer` route now uses the complete viewport with compact widescreen
   score cards, bounded stage content and a fullscreen toggle.
@@ -39,4 +41,4 @@ Initial implementation merged in PRs #6–#10.
 - Complete nine-word browser game, repeated tiebreaker, authentication, restart and secure-cookie validation.
 - Deployment runbook, Dutch operator manual and rehearsal/release checklists.
 
-The final implementation PR passed hosted CI. Application metadata is 1.0.0; the final tag, image publication, deployment and real event acceptance are not asserted here. See [release checklist](docs/release-checklist.md).
+The original implementation and subsequent configuration merge passed hosted CI. Package metadata is still 1.0.0; entries describe merged implementation scope, not published tags or images. See [release checklist](docs/release-checklist.md).

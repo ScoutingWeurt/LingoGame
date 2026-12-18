@@ -1,23 +1,23 @@
-# Roadmap — v1.0.0
+# Roadmap
 
-LingoGame was developed for a Scouting Weurt Christmas event. The initial implementation is complete; production acceptance remains a separate activity.
+LingoGame was developed for a Scouting Weurt Christmas event. GitHub issues track features; implementation progress is separate from release tags and deployment acceptance.
 
-| Milestone | Scope | Implementation |
+| Version | Scope | Status |
 |---|---|---|
-| M01 | Angular/NestJS foundation, Compose, health checks and CI | Merged in PR #6 |
-| M02 | Authoritative game engine, scoring, timers, bag, persistence | Merged in PR #7 |
-| M03 | PIN-protected presenter, live controls, corrections and undo | Merged in PR #8 |
-| M04 | Public 16:9 beamer, permanent scoreboard and synchronized phase views | Merged in PR #9 |
-| M05 | Complete game simulation, tiebreaker, authentication and recovery validation, release runbooks | Merged in PR #10 |
+| v1.0.0 | Core game, presenter, beamer, Docker, release validation and gameplay corrections | Implemented; PRs #6–#10 and gameplay-flow PR #18 ([#17](https://github.com/ScoutingWeurt/LingoGame/issues/17)) merged |
+| v1.1.0 | Configurable rounds, word lengths, team order and web-managed private word pools | Implemented; PR #19 ([#15](https://github.com/ScoutingWeurt/LingoGame/issues/15)) merged |
+| v1.2.0 | Multiple isolated concurrent game lobbies | Planned; [#16](https://github.com/ScoutingWeurt/LingoGame/issues/16), open |
 
-The final M05 PR head passed [hosted CI](https://github.com/ScoutingWeurt/LingoGame/actions/runs/49560485824). Historical milestone evidence records the tests available at each stage; [M05 evidence](M05-EVIDENCE.md) records the later validation.
+The initial implementation milestones are historical:
 
-## Remaining release work
+| Milestone | Scope | PR |
+|---|---|---|
+| M01 | Angular/NestJS foundation, Compose, health checks and CI | #6 |
+| M02 | Authoritative game engine, scoring, timers, bag, persistence | #7 |
+| M03 | PIN-protected presenter, live controls, corrections and undo | #8 |
+| M04 | Public beamer, permanent scoreboard and synchronized phase views | #9 |
+| M05 | Complete game simulation, tiebreaker, authentication and recovery validation, release runbooks | #10 |
 
-- Prepare and validate the private event configuration outside Git.
-- Deploy an isolated rehearsal stack and verify the actual HTTPS reverse proxy and WebSocket connection.
-- Complete a full practical rehearsal with the projector, physical buzzers and balls.
-- Obtain operator signoff and complete the [release checklist](release-checklist.md).
-- Publish a release tag and images only when authorized; a merged PR is not itself a published release.
+See [release checklist](release-checklist.md) for current evidence and [M05 evidence](M05-EVIDENCE.md) for the initial release history.
 
-No additional features or future milestones are committed. Any follow-up defects can be tracked separately.
+v1.2.0 is a future enhancement: this version still uses one game per backend instance and a single-writer JSON volume. Database selection and multi-lobby architecture are not implemented or committed decisions.

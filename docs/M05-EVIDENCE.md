@@ -1,5 +1,7 @@
 # M05 release validation evidence
 
+> Historical evidence for the initial implementation. See the [current release checklist](release-checklist.md) for v1.1.0-scope validation and [configuration guide](configuration.md) for the current preparation workflow.
+
 ## Branch and scope
 
 `feature/m05-release` was created directly from `origin/main` after PR #9 was
