@@ -1,95 +1,114 @@
 # Deployment runbook
 
-This runbook describes a self-hosted installation behind an existing HTTPS reverse proxy. Replace `lingo.example.org` with your own hostname; the application does not hardcode a deployment address.
+Self-host LingoGame with Docker Compose behind an HTTPS reverse proxy. Use your own hostname in place of `lingo.example.org`. This guide describes a clean installation of the v1.1.0 feature set. No pre-v1.1.0 journal migration is supported.
 
 ## Prerequisites
 
-- Docker Engine with Compose v2.
-- A checkout of the reviewed release commit.
-- An HTTPS reverse proxy forwarding `/`, `/api/` and `/socket.io/` to the
-  frontend port and supporting WebSocket upgrades.
-- A private schema-v2 game configuration supplied by the event team.
+- Git, Docker Engine with Compose v2, and an HTTPS reverse proxy with WebSocket support.
+- A reviewed checkout (pin the commit you intend to run).
+- One persistent `state` volume per deployment. Do not start multiple backends using the same volume.
 
-## Prepare a separate game
+## First installation
+
+From a suitable parent directory:
 
 ```sh
 git clone https://github.com/ScoutingWeurt/LingoGame.git
 cd LingoGame
-cp config/game.example.json config/game.production.json
-docker run --rm -v "$PWD/backend:/work" -v "$PWD/config:/config:ro" \\
-  -w /work node:24-alpine sh -lc \\
-  'npm ci --ignore-scripts && npm run validate-config -- /config/game.production.json'
-```
-
-Edit the private event file before running the validator above (or rerun the validator after every edit). Schema v2 requires three unique team names with hex colors, three normal words per round (4/5/6 uppercase ASCII letters), and an independent `bigWords` pool of at least nine unique 12–20-letter words. Legacy files without `bigWords` fall back to `rounds[].big`. Reserve words remain distinct and equal length (4–6 letters). All answers must be unique. Timer, scoring and inventory values must match the example schema. The validator does not check whether an answer is a real Dutch word. Keep the final configuration outside Git and mount
-it read-only with `GAME_CONFIG_HOST=./config/game.production.json`. Use a new
-Compose project and named volume for production; never reuse rehearsal state
-with a different configuration fingerprint. Do not delete an old volume
-automatically. Back it up before changing configuration.
-
-## Environment and startup
-
-```sh
+cp config/game.example.json config/game.json
 cp .env.example .env
-openssl rand -hex 32                # SESSION_SECRET
-chmod 600 .env config/game.production.json
+chmod 600 .env config/game.json
+openssl rand -hex 32
 ```
 
-Set `PRESENTER_PIN`, `SESSION_SECRET` (at least 32 characters),
-`COOKIE_SECURE=true`, `HTTP_PORT` and `GAME_CONFIG_HOST` in `.env`. Keep the default eight-hour session TTL and 15-minute rate-limit window unless deliberately changing policy. Replace every example credential; never expose a rehearsal configuration. Then:
+Edit `.env` and replace the example values. Do not use the example PIN or secret on a reachable installation.
+
+| Variable | Purpose / default |
+|---|---|
+| `PRESENTER_PIN` | Private 4–12 digit PIN; prefer a longer random PIN. |
+| `SESSION_SECRET` | At least 32 random characters; use the generated value. |
+| `COOKIE_SECURE` | `true` for HTTPS; `false` only for isolated HTTP rehearsal. |
+| `HTTP_PORT` | Host frontend port; default 8080. |
+| `GAME_CONFIG_HOST` | Path to read-only bootstrap file; default `./config/game.json`. |
+| `AUTH_RATE_LIMIT_WINDOW_MS` | Default 900000 (15 minutes). |
+| `SESSION_TTL_MS` | Default 28800000 (8 hours). |
+
+The included bootstrap is valid fictional test data. After first startup, use the authenticated settings interface to configure actual event words, rather than editing this file. Keep the bootstrap mounted: readiness still parses it. If you choose a custom bootstrap, validate it before starting (from `backend/`, run `npm ci` and `npm run validate-config -- ../config/game.json`, adjusting the path as needed). The validator checks schema and uniqueness, not Dutch dictionary membership.
 
 ```sh
 docker compose -p lingo-production up -d --build --wait
 docker compose -p lingo-production ps
-curl -fsS http://127.0.0.1:${HTTP_PORT:-8080}/api/health/live
-curl -fsS http://127.0.0.1:${HTTP_PORT:-8080}/api/health/ready
+curl -fsS http://127.0.0.1:8080/api/health/live
+curl -fsS http://127.0.0.1:8080/api/health/ready
 ```
 
-Only the frontend publishes a host port. Backend port 3000 is reachable only
-on the internal Docker network. Containers run as non-root users. The named
-`state` volume contains the journal and must survive upgrades (`down`, never
-`down -v`).
+Replace 8080 if you configured another host port. Only the frontend publishes a host port. Backend port 3000 is on the internal Docker network. Both production containers run as non-root. Keep the same Compose project name so its volume is reused.
 
 ## Reverse proxy
 
-Terminate HTTPS at the existing proxy and forward the original request path.
-For `/socket.io/`, pass `Upgrade` and `Connection: upgrade` and use HTTP/1.1.
-Forward cookies and `X-Forwarded-Proto: https`; do not expose backend:3000.
-Secure cookies require HTTPS in production, including when TLS terminates at the external proxy. Limit access to the frontend host port to the proxy or trusted network using firewall rules; the Compose port mapping is not loopback-only by default. Do not cache authenticated API responses. Verify both URLs in a browser:
+Terminate HTTPS at your proxy and forward the original paths `/`, `/api/` and `/socket.io/` to the frontend. Pass WebSocket Upgrade and Connection headers using HTTP/1.1 for Socket.IO, forward cookies and the HTTPS scheme, and avoid caching authenticated API responses. The published frontend port is not loopback-only by default: restrict direct host-port traffic to the proxy or trusted network. Never publish backend:3000 directly. Secure cookies require HTTPS on the browser-facing connection.
 
-- `https://lingo.example.org/presentatie` — presenter PIN login.
-- `https://lingo.example.org/beamer` — unauthenticated public screen.
+Verify:
+- `https://lingo.example.org/` — screen selection.
+- `https://lingo.example.org/presentatie` — PIN login.
+- `https://lingo.example.org/presentatie/instellingen` — private settings.
+- `https://lingo.example.org/beamer` — public projector, no PIN.
 
-## Operations
+Before play, open **Spelinstellingen** from the lobby, configure the schedule and private word pools, save and resolve validation errors. Review the [configuration guide](configuration.md) and [Dutch operator manual](handleiding-leiding.md).
+
+## Persistent storage
+
+| Container path | Contents |
+|---|---|
+| `/config/game.json` | Read-only initial bootstrap. |
+| `/data/game-config.json` | Editable settings, word pools and configuration revision. |
+| `/data/game-state.json` | Game journal, selected plans, permutations and command history. |
+
+Both writable files are in the Compose `state` volume (normally `lingo-production_state`). No database server is needed. Changing the bootstrap after initialization does not overwrite the saved editable configuration.
+
+```sh
+docker compose -p lingo-production exec backend ls -lh /data
+docker volume inspect lingo-production_state
+```
+
+A backend restart replays persisted game commands. Sessions are held in memory: log in again and check the phase, scores, timer and board before resuming. Normal deadlines are absolute; a running timer can expire while the backend is offline. A confirmed reset keeps the saved pools and schedule and returns to the lobby. A new Start spel selects a new plan.
+
+## Operations and upgrades
 
 ```sh
 docker compose -p lingo-production logs --tail=100 backend frontend
 docker compose -p lingo-production restart backend
-docker compose -p lingo-production up -d --build
+docker compose -p lingo-production up -d --build --wait
 ```
 
-After a backend restart, the journal is replayed, the configuration fingerprint
-is checked, and the presenter session map is intentionally empty; operators
-must log in again. Game scores, guesses, inventory and arrangements persist.
+Back up before changing revision. Stop/upgrade/recreate without removing the volume. Never use `docker compose down -v` or prune a volume holding event data. Use a separate Compose project and port for tests, not the live instance. Check readiness and the operator/beamer on the new revision. Rolling back code alone is not guaranteed to work after a storage schema change; keep the matching data backup as well.
 
-Back up state and the matching private configuration together. Stop the game before taking an operational backup, create a protected backup directory, and treat archives as confidential because they contain game answers and history:
+## Backup and restore
+
+The journal and settings contain private answers, including historical data. Keep backups off Git and restrict permissions. Take a consistent backup with the stack stopped, preferably in the lobby; keep the bootstrap and exact application revision with the archive.
+
+Example for the project name above:
 
 ```sh
-mkdir -p backups
-chmod 700 backups
+umask 077
+backup_dir="backups/$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$backup_dir"
 docker compose -p lingo-production stop
-cp config/game.production.json backups/game.production.json
-chmod 600 backups/game.production.json
+docker compose -p lingo-production cp backend:/data/game-config.json "$backup_dir/"
+docker compose -p lingo-production cp backend:/data/game-state.json "$backup_dir/"
+cp config/game.json "$backup_dir/bootstrap-game.json"
+git rev-parse HEAD > "$backup_dir/revision.txt"
+docker compose -p lingo-production up -d --wait
 ```
 
-```sh
-docker run --rm -v lingo-production_state:/data -v "$PWD/backups:/backup" \\
-  alpine tar czf /backup/lingo-state-$(date +%Y%m%d-%H%M).tgz -C /data .
-```
+Use the actual bootstrap path if overridden. Store environment credentials separately in protected storage. Check the backup contains both files before relying on it. If a copy fails, investigate before proceeding with an upgrade.
 
-Restart the stack after the backup with `docker compose -p lingo-production up -d --wait`. Keep the archive and config outside Git, preferably in protected backup storage.
+For restore: stop the intended stack, preserve its current volume first, and restore the matching two JSON files and bootstrap on the corresponding application revision. Prefer testing recovery with a new isolated volume/project, including correct file ownership and permissions for the non-root backend. Restore the environment configuration separately. Do not overwrite an unknown live journal, and never silently delete a corrupt or incompatible journal. Pre-v1.1.0 data requires a new clean volume; retain old data as a backup. See [engine persistence](game-engine.md).
 
-For restore, stop the stack, preserve the current volume before replacing anything, restore the matching archive into the intended named volume, verify the matching private configuration, and start again. Do not overlay an unknown journal or use `down -v` on a live game. If the
-fingerprint or journal is incompatible, keep the stack stopped and investigate;
-never silently reset or delete state. Roll back by checking out the previous
-reviewed commit and rebuilding with the same configuration and volume.
+## Troubleshooting
+
+- Login fails on HTTP: keep Secure cookies enabled for HTTPS; use isolated HTTP rehearsal only with `COOKIE_SECURE=false`.
+- Readiness fails: check the bootstrap exists, is valid and readable, and the backend can access its data directory.
+- Settings appear unchanged after editing the bootstrap: use Spelinstellingen; the saved editable file is authoritative.
+- Restart requires PIN again: expected session behavior.
+- Beamer is disconnected: check the reverse proxy WebSocket path and backend health; do not reset game state to fix connectivity.
